@@ -32,5 +32,5 @@ npm run dev
    ```
 
 ## 서브패스 배포 (`imap.jistag2.kr/insight`)
-`vite.config.ts`에 `base: './'`가 설정되어 있어 `npm run build` 후 생성되는 `dist/` 폴더를 `https://imap.jistag2.kr/insight` 경로에 그대로 정적 배포할 수 있습니다.
+`vite.config.ts`에 `base: '/insight/'`가 설정되어 있으며, `vercel.json`의 rewrite 규칙을 통해 `/insight/assets/*` 정적 파일이 정상 서빙됩니다.
 

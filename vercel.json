@@ -1,0 +1,7 @@
+{
+  "rewrites": [
+    { "source": "/insight/assets/(.*)", "destination": "/assets/$1" },
+    { "source": "/insight/(.*)", "destination": "/index.html" },
+    { "source": "/insight", "destination": "/index.html" }
+  ]
+}
