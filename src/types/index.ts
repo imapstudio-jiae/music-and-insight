@@ -1,0 +1,81 @@
+export type Division = 'elementary' | 'middle' | 'adult';
+
+export type ThemeMode = 'default' | 'youth' | 'adult';
+
+export type PracticeLocation = 'home' | 'studio';
+
+export type QuestionTargetGroup = 'youth' | 'adult';
+
+export type QuestionSection = 'youth_core' | 'adult_part_a' | 'adult_part_b';
+
+export type ReportPeriod = 'all' | 'recent3m' | 'Q1' | 'Q2' | 'Q3' | 'Q4';
+
+export type SyncStatus = 'supabase' | 'local' | 'fallback-error';
+
+export type ActiveView = 'landing' | 'student-dashboard' | 'report' | 'teacher';
+
+export interface Student {
+  id: string;
+  name: string;
+  division: Division;
+  pin: string;
+  createdAt: string;
+}
+
+export interface InsightQuestion {
+  id: string;
+  targetGroup: QuestionTargetGroup;
+  section: QuestionSection;
+  questionText: string;
+  placeholder: string;
+  sortOrder: number;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface InsightAnswer {
+  questionId: string;
+  questionText: string;
+  section: QuestionSection;
+  answer: string;
+}
+
+export interface JournalPhoto {
+  id: string;
+  url: string;
+  name?: string;
+}
+
+export interface JournalEntry {
+  id: string;
+  studentId: string;
+  date: string; // YYYY-MM-DD (local)
+  location: PracticeLocation;
+  textbookProgress: string;
+  practicePiece: string;
+  practicePoints: string[];
+  goodPoint: string;
+  improvePoint: string;
+  selfScore: number; // 1..10
+  insightAnswers: InsightAnswer[];
+  moodTags: string[];
+  closingNote: string;
+  photos: JournalPhoto[];
+  enteredBy: 'student' | 'teacher';
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TeacherComment {
+  id: string;
+  studentId: string;
+  periodKey: string; // e.g. '2026-all' | '2026-Q1' | 'recent3m'
+  comment: string;
+  updatedAt: string;
+}
+
+export type AuthState =
+  | { role: 'guest' }
+  | { role: 'student'; studentId: string }
+  | { role: 'teacher' };
+

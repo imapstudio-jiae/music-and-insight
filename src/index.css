@@ -1,0 +1,201 @@
+@import "tailwindcss";
+
+:root {
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+
+  /* Default (Landing & Teacher Mode) — Cool Slate & Indigo */
+  --bg-page: #f4f7fb;
+  --bg-page-accent: radial-gradient(circle at 12% 8%, rgba(59, 130, 246, 0.08), transparent 45%),
+    radial-gradient(circle at 88% 12%, rgba(45, 212, 191, 0.09), transparent 42%);
+  --bg-card: #ffffff;
+  --bg-subtle: #edf2f8;
+  --bg-muted: #e2e8f0;
+
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+
+  --accent-primary: #0f172a;
+  --accent-primary-hover: #1e293b;
+  --accent-primary-soft: #e0e7ff;
+  --accent-primary-text: #ffffff;
+
+  --accent-secondary: #3b82f6;
+  --accent-secondary-soft: #dbeafe;
+  --accent-tertiary: #2dd4bf;
+  --accent-coral: #6366f1;
+
+  --border-color: #dbe3ee;
+  --border-strong: #cbd5e1;
+
+  --radius-card: 18px;
+  --radius-control: 12px;
+  --shadow-card: 0 4px 20px -4px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
+  --shadow-hover: 0 12px 28px -6px rgba(15, 23, 42, 0.1);
+}
+
+/* [초등부 · 중등부 테마] — 산뜻하고 활기찬 성장 무드 */
+[data-theme="youth"] {
+  --bg-page: #f2fbf9;
+  --bg-page-accent: radial-gradient(circle at 10% 6%, rgba(52, 211, 153, 0.16), transparent 42%),
+    radial-gradient(circle at 90% 10%, rgba(251, 113, 133, 0.1), transparent 40%);
+  --bg-card: #ffffff;
+  --bg-subtle: #e6f7f2;
+  --bg-muted: #d1fae5;
+
+  --text-primary: #1e293b;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+
+  --accent-primary: #10b981;
+  --accent-primary-hover: #059669;
+  --accent-primary-soft: #d1fae5;
+  --accent-primary-text: #ffffff;
+
+  --accent-secondary: #34d399;
+  --accent-secondary-soft: #ecfdf5;
+  --accent-tertiary: #38bdf8;
+  --accent-coral: #fb7185;
+
+  --border-color: #c5efe3;
+  --border-strong: #99e2ce;
+
+  --radius-card: 24px;
+  --radius-control: 16px;
+  --shadow-card: 0 8px 24px -6px rgba(16, 185, 129, 0.12), 0 2px 6px rgba(15, 23, 42, 0.03);
+  --shadow-hover: 0 14px 32px -8px rgba(16, 185, 129, 0.2);
+}
+
+/* [성인부 테마] — 차분하고 미니멀한 아틀리에 무드 */
+[data-theme="adult"] {
+  --bg-page: #f4f7fa;
+  --bg-page-accent: radial-gradient(circle at 85% 5%, rgba(99, 102, 241, 0.07), transparent 44%),
+    radial-gradient(circle at 12% 18%, rgba(59, 130, 246, 0.06), transparent 44%);
+  --bg-card: #ffffff;
+  --bg-subtle: #eef2f7;
+  --bg-muted: #e2e8f0;
+
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+
+  --accent-primary: #0f172a;
+  --accent-primary-hover: #1e293b;
+  --accent-primary-soft: #e0e7ff;
+  --accent-primary-text: #ffffff;
+
+  --accent-secondary: #3b82f6;
+  --accent-secondary-soft: #eff6ff;
+  --accent-tertiary: #2dd4bf;
+  --accent-coral: #6366f1;
+
+  --border-color: #e2e8f0;
+  --border-strong: #cbd5e1;
+
+  --radius-card: 12px;
+  --radius-control: 8px;
+  --shadow-card: 0 1px 4px rgba(15, 23, 42, 0.04), 0 4px 16px -4px rgba(15, 23, 42, 0.05);
+  --shadow-hover: 0 8px 24px -6px rgba(15, 23, 42, 0.09);
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--bg-page);
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+}
+
+.app-shell {
+  min-height: 100vh;
+  background-color: var(--bg-page);
+  background-image: var(--bg-page-accent);
+  color: var(--text-primary);
+  transition: background-color 0.25s ease, color 0.2s ease;
+}
+
+.theme-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  transition: box-shadow 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+}
+
+.theme-card-interactive:hover {
+  box-shadow: var(--shadow-hover);
+  border-color: var(--border-strong);
+  transform: translateY(-2px);
+}
+
+.theme-control {
+  border-radius: var(--radius-control);
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+.animate-shake {
+  animation: shake 0.32s ease-in-out;
+}
+
+/* A4 Print Optimization */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  html,
+  body,
+  .app-shell {
+    background: #ffffff !important;
+    background-image: none !important;
+    color: #0f172a !important;
+    min-height: auto !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-sheet {
+    box-shadow: none !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+
+  .print-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}
+
