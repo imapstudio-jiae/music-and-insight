@@ -101,9 +101,15 @@
 @layer base {
   html,
   body {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
     font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.6;
     background-color: var(--bg-page);
     color: var(--text-primary);
+    -webkit-text-size-adjust: 100%;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -117,7 +123,18 @@
   }
 }
 
+@media (max-width: 768px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+    line-height: 1.5;
+  }
+}
+
 .app-shell {
+  width: 100%;
+  max-width: 100%;
   min-height: 100vh;
   background-color: var(--bg-page);
   background-image: var(--bg-page-accent);
@@ -198,4 +215,3 @@
     print-color-adjust: exact !important;
   }
 }
-

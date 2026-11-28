@@ -269,7 +269,7 @@ export const JournalFormModal: React.FC<JournalFormModalProps> = ({
                 </span>
               )}
             </div>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-sm text-slate-500">
               {student.name} ·{' '}
               {isAdult
                 ? '성인부 맞춤형 사유 질문 (원하는 질문만 선택 작성 가능)'
@@ -280,7 +280,8 @@ export const JournalFormModal: React.FC<JournalFormModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            className="rounded-full p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            aria-label="닫기"
           >
             <X className="w-5 h-5" />
           </button>
@@ -289,11 +290,11 @@ export const JournalFormModal: React.FC<JournalFormModalProps> = ({
         <form onSubmit={handleSubmit} className="mt-6 space-y-7">
           {/* 상단 기본 정보 (공통) */}
           <section className="space-y-4">
-            <h3 className="text-sm font-extrabold text-slate-900">기본 정보</h3>
+            <h3 className="text-base font-extrabold text-slate-900">기본 정보</h3>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1.5">
+                <label className="block text-sm font-bold text-slate-600 mb-1.5">
                   연습 날짜
                 </label>
                 <input
@@ -301,37 +302,37 @@ export const JournalFormModal: React.FC<JournalFormModalProps> = ({
                   value={date}
                   onChange={(e) => setDate(e.target.value)}
                   required
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-800 focus:bg-white focus:border-slate-900 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 sm:py-2.5 text-base sm:text-sm font-semibold text-slate-800 focus:bg-white focus:border-slate-900 focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1.5">
+                <label className="block text-sm font-bold text-slate-600 mb-1.5">
                   연습 장소
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => setLocation('home')}
-                    className={`flex items-center justify-center gap-1.5 rounded-xl border py-2.5 text-xs font-bold transition ${
+                    className={`flex items-center justify-center gap-1.5 rounded-xl border py-3 sm:py-2.5 text-sm font-bold transition ${
                       location === 'home'
                         ? 'border-emerald-500 bg-emerald-50 text-emerald-700 shadow-2xs'
                         : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                     }`}
                   >
-                    <Home className="w-3.5 h-3.5" />
+                    <Home className="w-4 h-4" />
                     <span>🏠 집에서 연습</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setLocation('studio')}
-                    className={`flex items-center justify-center gap-1.5 rounded-xl border py-2.5 text-xs font-bold transition ${
+                    className={`flex items-center justify-center gap-1.5 rounded-xl border py-3 sm:py-2.5 text-sm font-bold transition ${
                       location === 'studio'
                         ? 'border-indigo-500 bg-indigo-50 text-indigo-700 shadow-2xs'
                         : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                     }`}
                   >
-                    <Music2 className="w-3.5 h-3.5" />
+                    <Music2 className="w-4 h-4" />
                     <span>🎵 스튜디오 레슨</span>
                   </button>
                 </div>
@@ -340,7 +341,7 @@ export const JournalFormModal: React.FC<JournalFormModalProps> = ({
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1.5">
+                <label className="block text-sm font-bold text-slate-600 mb-1.5">
                   교재 진도 (교재명·권수·페이지)
                 </label>
                 <input
@@ -348,12 +349,12 @@ export const JournalFormModal: React.FC<JournalFormModalProps> = ({
                   value={textbookProgress}
                   onChange={(e) => setTextbookProgress(e.target.value)}
                   placeholder="예: 즐거운 기타 1권 p.40~43"
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 sm:py-2.5 text-base sm:text-sm text-slate-800 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1.5">
+                <label className="block text-sm font-bold text-slate-600 mb-1.5">
                   연습 곡 / 집중 부분
                 </label>
                 <input
@@ -361,7 +362,7 @@ export const JournalFormModal: React.FC<JournalFormModalProps> = ({
                   value={practicePiece}
                   onChange={(e) => setPracticePiece(e.target.value)}
                   placeholder="예: 로망스 1~16마디"
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 sm:py-2.5 text-base sm:text-sm text-slate-800 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
                 />
               </div>
             </div>
@@ -369,12 +370,12 @@ export const JournalFormModal: React.FC<JournalFormModalProps> = ({
 
           {/* 블록 1. 오늘의 연습 체크 & 자기 평가 */}
           <section className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-subtle)] p-4 sm:p-5 space-y-4">
-            <h3 className="text-sm font-extrabold text-slate-900">
+            <h3 className="text-base font-extrabold text-slate-900">
               1. 오늘의 연습 체크 &amp; 자기 평가
             </h3>
 
             <div>
-              <label className="block text-xs font-bold text-slate-600 mb-2">
+              <label className="block text-sm font-bold text-slate-600 mb-2">
                 신경 쓴 연습 포인트 (다중 선택 + 직접 입력)
               </label>
               <div className="flex flex-wrap gap-1.5">
@@ -385,13 +386,13 @@ export const JournalFormModal: React.FC<JournalFormModalProps> = ({
                       key={tag}
                       type="button"
                       onClick={() => togglePracticePoint(tag)}
-                      className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold transition ${
+                      className={`inline-flex items-center gap-1 rounded-full px-3.5 py-2 sm:py-1.5 text-sm font-bold transition ${
                         selected
                           ? 'bg-[var(--accent-primary)] text-white shadow-2xs'
                           : 'bg-white border border-slate-200 text-slate-600 hover:border-slate-400'
                       }`}
                     >
-                      {selected && <Check className="w-3 h-3" />}
+                      {selected && <Check className="w-3.5 h-3.5" />}
                       {tag}
                     </button>
                   );
@@ -410,14 +411,14 @@ export const JournalFormModal: React.FC<JournalFormModalProps> = ({
                     }
                   }}
                   placeholder="직접 입력 (예: 아르페지오균형)"
-                  className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
+                  className="flex-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-base sm:text-sm text-slate-800 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={handleAddCustomPracticePoint}
-                  className="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100"
+                  className="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-100 shrink-0"
                 >
-                  <Plus className="w-3.5 h-3.5" />
+                  <Plus className="w-4 h-4" />
                   추가
                 </button>
               </div>
@@ -425,7 +426,7 @@ export const JournalFormModal: React.FC<JournalFormModalProps> = ({
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-bold text-emerald-700 mb-1.5">
+                <label className="block text-sm font-bold text-emerald-700 mb-1.5">
                   잘 된 점 한 줄
                 </label>
                 <input
@@ -433,12 +434,12 @@ export const JournalFormModal: React.FC<JournalFormModalProps> = ({
                   value={goodPoint}
                   onChange={(e) => setGoodPoint(e.target.value)}
                   placeholder="오늘 가장 뿌듯하거나 잘 풀린 점"
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 sm:py-2.5 text-base sm:text-sm text-slate-800 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1.5">
+                <label className="block text-sm font-bold text-slate-600 mb-1.5">
                   아쉬운 점 한 줄
                 </label>
                 <input
@@ -446,21 +447,21 @@ export const JournalFormModal: React.FC<JournalFormModalProps> = ({
                   value={improvePoint}
                   onChange={(e) => setImprovePoint(e.target.value)}
                   placeholder="조금 더 다듬고 싶은 부분"
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 sm:py-2.5 text-base sm:text-sm text-slate-800 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
                 />
               </div>
             </div>
 
             <div>
               <div className="flex items-center justify-between mb-2">
-                <label className="text-xs font-bold text-slate-700">
+                <label className="text-sm font-bold text-slate-700">
                   오늘의 스스로 점수 (1점 ~ 10점)
                 </label>
-                <span className="text-sm font-extrabold text-[var(--accent-primary)]">
+                <span className="text-base font-extrabold text-[var(--accent-primary)]">
                   {selfScore}점
                 </span>
               </div>
-              <div className="grid grid-cols-5 sm:grid-cols-10 gap-1.5">
+              <div className="grid grid-cols-5 sm:grid-cols-10 gap-2">
                 {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((num) => {
                   const active = selfScore === num;
                   return (
@@ -468,7 +469,7 @@ export const JournalFormModal: React.FC<JournalFormModalProps> = ({
                       key={num}
                       type="button"
                       onClick={() => setSelfScore(num)}
-                      className={`h-10 rounded-xl text-sm font-extrabold transition ${
+                      className={`h-11 sm:h-10 rounded-xl text-base sm:text-sm font-extrabold transition ${
                         active
                           ? 'bg-[var(--accent-primary)] text-white shadow-sm scale-105'
                           : 'bg-white border border-slate-200 text-slate-600 hover:border-slate-400'
@@ -485,11 +486,11 @@ export const JournalFormModal: React.FC<JournalFormModalProps> = ({
           {/* 블록 2. 과정과 발견 (Insight 질문) — 대상별 자동 분기 */}
           <section className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="flex items-center gap-1.5 text-sm font-extrabold text-slate-900">
+              <h3 className="flex items-center gap-1.5 text-base font-extrabold text-slate-900">
                 <Sparkles className="w-4 h-4 text-[var(--accent-secondary)]" />
                 <span>2. 과정과 발견 (Insight 질문)</span>
               </h3>
-              <span className="text-xs font-medium text-slate-500">
+              <span className="text-sm font-medium text-slate-500">
                 {isAdult
                   ? 'Part A·B 중 오늘 마음에 닿는 질문만 선택해 작성하셔도 됩니다'
                   : '오늘 연습하며 발견한 나만의 이야기를 적어보세요'}
@@ -503,17 +504,17 @@ export const JournalFormModal: React.FC<JournalFormModalProps> = ({
                     key={q.id}
                     className="rounded-2xl border border-emerald-200/80 bg-emerald-50/40 p-4"
                   >
-                    <label className="block text-xs sm:text-sm font-bold text-slate-800 mb-2">
+                    <label className="block text-[15px] sm:text-sm font-bold text-slate-800 mb-2">
                       Q{idx + 1}. {q.questionText}
                     </label>
                     <textarea
-                      rows={2}
+                      rows={3}
                       value={answersMap[q.id] ?? ''}
                       onChange={(e) =>
                         setAnswersMap((prev) => ({ ...prev, [q.id]: e.target.value }))
                       }
                       placeholder={q.placeholder || '자유롭게 적어 보세요'}
-                      className="w-full rounded-xl border border-emerald-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none"
+                      className="w-full rounded-xl border border-emerald-200 bg-white px-3.5 py-2.5 text-base sm:text-sm leading-relaxed text-slate-800 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none"
                     />
                   </div>
                 ))}
@@ -523,26 +524,26 @@ export const JournalFormModal: React.FC<JournalFormModalProps> = ({
                 {/* Part A */}
                 <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-extrabold uppercase tracking-wide text-slate-900">
+                    <span className="text-sm font-extrabold uppercase tracking-wide text-slate-900">
                       Part A. 연주와 감각 회고
                     </span>
-                    <span className="text-[11px] font-medium text-slate-500">
+                    <span className="text-xs font-medium text-slate-500">
                       선택 작성 가능
                     </span>
                   </div>
                   {adultPartA.map((q, idx) => (
                     <div key={q.id} className="rounded-xl bg-white border border-slate-200 p-3.5">
-                      <label className="block text-xs sm:text-sm font-bold text-slate-800 mb-2">
+                      <label className="block text-[15px] sm:text-sm font-bold text-slate-800 mb-2">
                         {idx + 1}. {q.questionText}
                       </label>
                       <textarea
-                        rows={2}
+                        rows={3}
                         value={answersMap[q.id] ?? ''}
                         onChange={(e) =>
                           setAnswersMap((prev) => ({ ...prev, [q.id]: e.target.value }))
                         }
                         placeholder={q.placeholder || '떠오르는 감각을 짧게 남겨보세요'}
-                        className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-blue-500 focus:outline-none"
+                        className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2.5 text-base sm:text-sm leading-relaxed text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-blue-500 focus:outline-none"
                       />
                     </div>
                   ))}
@@ -551,26 +552,26 @@ export const JournalFormModal: React.FC<JournalFormModalProps> = ({
                 {/* Part B */}
                 <div className="rounded-2xl border border-indigo-200/80 bg-indigo-50/40 p-4 space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-extrabold uppercase tracking-wide text-indigo-950">
+                    <span className="text-sm font-extrabold uppercase tracking-wide text-indigo-950">
                       Part B. 자기 발견과 일상 성찰
                     </span>
-                    <span className="text-[11px] font-medium text-indigo-600">
+                    <span className="text-xs font-medium text-indigo-600">
                       선택 작성 가능
                     </span>
                   </div>
                   {adultPartB.map((q, idx) => (
                     <div key={q.id} className="rounded-xl bg-white border border-indigo-100 p-3.5">
-                      <label className="block text-xs sm:text-sm font-bold text-slate-800 mb-2">
+                      <label className="block text-[15px] sm:text-sm font-bold text-slate-800 mb-2">
                         {adultPartA.length + idx + 1}. {q.questionText}
                       </label>
                       <textarea
-                        rows={2}
+                        rows={3}
                         value={answersMap[q.id] ?? ''}
                         onChange={(e) =>
                           setAnswersMap((prev) => ({ ...prev, [q.id]: e.target.value }))
                         }
                         placeholder={q.placeholder || '연습 전후 나의 변화를 기록해 보세요'}
-                        className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 focus:outline-none"
+                        className="w-full rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2.5 text-base sm:text-sm leading-relaxed text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 focus:outline-none"
                       />
                     </div>
                   ))}
@@ -581,12 +582,12 @@ export const JournalFormModal: React.FC<JournalFormModalProps> = ({
 
           {/* 블록 3. 연습 느낌 태그 & 마무리 기록 */}
           <section className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5 space-y-4">
-            <h3 className="text-sm font-extrabold text-slate-900">
+            <h3 className="text-base font-extrabold text-slate-900">
               3. 연습 느낌 태그 &amp; 마무리 기록
             </h3>
 
             <div>
-              <label className="block text-xs font-bold text-slate-600 mb-2">
+              <label className="block text-sm font-bold text-slate-600 mb-2">
                 오늘 연습의 느낌 &amp; 상태 태그 (다중 선택)
               </label>
               <div className="flex flex-wrap gap-1.5">
@@ -597,13 +598,13 @@ export const JournalFormModal: React.FC<JournalFormModalProps> = ({
                       key={tag}
                       type="button"
                       onClick={() => toggleMoodTag(tag)}
-                      className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold transition ${
+                      className={`inline-flex items-center gap-1 rounded-full px-3.5 py-2 sm:py-1.5 text-sm font-bold transition ${
                         selected
                           ? 'bg-indigo-600 text-white shadow-2xs'
                           : 'bg-white border border-slate-200 text-slate-600 hover:border-indigo-300'
                       }`}
                     >
-                      {selected && <Check className="w-3 h-3" />}
+                      {selected && <Check className="w-3.5 h-3.5" />}
                       {tag}
                     </button>
                   );
@@ -612,7 +613,7 @@ export const JournalFormModal: React.FC<JournalFormModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-600 mb-1.5">
+              <label className="block text-sm font-bold text-slate-600 mb-1.5">
                 나에게 주는 칭찬 / 다음 다짐 한 줄
               </label>
               <input
@@ -620,18 +621,18 @@ export const JournalFormModal: React.FC<JournalFormModalProps> = ({
                 value={closingNote}
                 onChange={(e) => setClosingNote(e.target.value)}
                 placeholder="오늘의 나를 다독이는 한마디 또는 다음 연습 다짐"
-                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 sm:py-2.5 text-base sm:text-sm text-slate-800 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
               />
             </div>
 
             {/* Photo Upload & Preview */}
             <div>
-              <div className="flex items-center justify-between mb-2">
-                <label className="text-xs font-bold text-slate-600">
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <label className="text-sm font-bold text-slate-600">
                   사진 첨부 (악보 필기, 교재 메모, 연습 모습)
                 </label>
-                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 transition">
-                  <Camera className="w-3.5 h-3.5" />
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-bold text-slate-700 hover:bg-slate-100 transition shrink-0">
+                  <Camera className="w-4 h-4" />
                   <span>{uploadingPhoto ? '업로드 중...' : '사진 추가'}</span>
                   <input
                     type="file"
@@ -678,14 +679,14 @@ export const JournalFormModal: React.FC<JournalFormModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-50"
+              className="rounded-xl border border-slate-200 bg-white px-4 py-3 sm:py-2.5 text-[15px] font-bold text-slate-600 hover:bg-slate-50"
             >
               취소
             </button>
             <button
               type="submit"
               disabled={saving || uploadingPhoto}
-              className="rounded-xl bg-[var(--accent-primary)] px-6 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-[var(--accent-primary-hover)] disabled:opacity-60 transition"
+              className="rounded-xl bg-[var(--accent-primary)] px-6 py-3 sm:py-2.5 text-[15px] font-bold text-white shadow-sm hover:bg-[var(--accent-primary-hover)] disabled:opacity-60 transition"
             >
               {saving ? '저장 중...' : editingEntry ? '수정 완료' : '일지 저장하기'}
             </button>

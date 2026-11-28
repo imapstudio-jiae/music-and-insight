@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { LandingPage } from './components/auth/LandingPage';
 import { PinModal } from './components/auth/PinModal';
 import { ToastContainer } from './components/common/ToastContainer';
@@ -8,32 +8,37 @@ import { GrowthReportView } from './components/report/GrowthReportView';
 import { TeacherDashboard } from './components/teacher/TeacherDashboard';
 import { TEACHER_PIN } from './constants/defaults';
 import { AppProvider, useApp } from './context/AppContext';
-import type { Student } from './types';
 
 const AppShell: React.FC = () => {
   const {
+    students,
     themeMode,
     activeView,
     isLoading,
+    modal,
+    openPinStudent,
+    openPinTeacher,
+    closeModal,
     loginAsStudent,
     loginAsTeacher,
   } = useApp();
 
-  const [pinTarget, setPinTarget] = useState<
-    | { mode: 'student'; student: Student }
-    | { mode: 'teacher' }
-    | null
-  >(null);
+  const pinStudent =
+    modal?.type === 'pin-student'
+      ? students.find((s) => s.id === modal.studentId) ?? null
+      : null;
+  const isPinModalOpen =
+    modal?.type === 'pin-teacher' || (modal?.type === 'pin-student' && pinStudent !== null);
 
   return (
     <div className="app-shell" data-theme={themeMode}>
-      <Header onOpenTeacherLogin={() => setPinTarget({ mode: 'teacher' })} />
+      <Header onOpenTeacherLogin={openPinTeacher} />
 
       {isLoading ? (
-        <div className="mx-auto flex max-w-6xl items-center justify-center py-28 px-4">
+        <div className="mx-auto flex w-full max-w-6xl items-center justify-center py-28 px-4">
           <div className="text-center space-y-2">
             <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-slate-300 border-t-slate-900" />
-            <p className="text-sm font-medium text-slate-500">
+            <p className="text-base font-medium text-slate-500">
               Music &amp; Insight 데이터를 불러오는 중...
             </p>
           </div>
@@ -41,9 +46,7 @@ const AppShell: React.FC = () => {
       ) : (
         <>
           {activeView === 'landing' && (
-            <LandingPage
-              onSelectStudent={(student) => setPinTarget({ mode: 'student', student })}
-            />
+            <LandingPage onSelectStudent={(student) => openPinStudent(student.id)} />
           )}
           {activeView === 'student-dashboard' && <StudentDashboard />}
           {activeView === 'report' && <GrowthReportView />}
@@ -52,31 +55,29 @@ const AppShell: React.FC = () => {
       )}
 
       <PinModal
-        isOpen={pinTarget !== null}
-        mode={pinTarget?.mode ?? 'student'}
+        isOpen={isPinModalOpen}
+        mode={modal?.type === 'pin-teacher' ? 'teacher' : 'student'}
         targetName={
-          pinTarget?.mode === 'teacher'
+          modal?.type === 'pin-teacher'
             ? '선생님 관리 모드'
-            : pinTarget?.student.name ?? ''
+            : pinStudent?.name ?? ''
         }
         targetDivision={
-          pinTarget?.mode === 'student' ? pinTarget.student.division : undefined
+          modal?.type === 'pin-student' ? pinStudent?.division : undefined
         }
         expectedPin={
-          pinTarget?.mode === 'teacher'
+          modal?.type === 'pin-teacher'
             ? TEACHER_PIN
-            : pinTarget?.student.pin ?? ''
+            : pinStudent?.pin ?? ''
         }
         onSuccess={() => {
-          if (!pinTarget) return;
-          if (pinTarget.mode === 'teacher') {
+          if (modal?.type === 'pin-teacher') {
             loginAsTeacher();
-          } else {
-            loginAsStudent(pinTarget.student.id);
+          } else if (modal?.type === 'pin-student' && pinStudent) {
+            loginAsStudent(pinStudent.id);
           }
-          setPinTarget(null);
         }}
-        onClose={() => setPinTarget(null)}
+        onClose={closeModal}
       />
 
       <ToastContainer />
@@ -93,4 +94,3 @@ export const App: React.FC = () => {
 };
 
 export default App;
-

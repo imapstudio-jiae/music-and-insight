@@ -18,9 +18,15 @@ import { generateId } from '../../utils/idUtils';
 type EditorSubTab = QuestionSection;
 
 export const QuestionEditorTab: React.FC = () => {
-  const { questions, updateQuestions, resetQuestionsToDefault, showToast } = useApp();
+  const {
+    questions,
+    questionSection,
+    setQuestionSection,
+    updateQuestions,
+    resetQuestionsToDefault,
+    showToast,
+  } = useApp();
 
-  const [sectionTab, setSectionTab] = useState<EditorSubTab>('youth_core');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editText, setEditText] = useState('');
   const [editPlaceholder, setEditPlaceholder] = useState('');
@@ -38,9 +44,9 @@ export const QuestionEditorTab: React.FC = () => {
 
   const sectionQuestions = useMemo(() => {
     return questions
-      .filter((q) => q.section === sectionTab)
+      .filter((q) => q.section === questionSection)
       .sort((a, b) => a.sortOrder - b.sortOrder);
-  }, [questions, sectionTab]);
+  }, [questions, questionSection]);
 
   const startEdit = (q: InsightQuestion) => {
     setEditingId(q.id);
@@ -102,8 +108,8 @@ export const QuestionEditorTab: React.FC = () => {
     const maxOrder = sectionQuestions.reduce((m, q) => Math.max(m, q.sortOrder), 0);
     const created: InsightQuestion = {
       id: generateId('q'),
-      targetGroup: sectionTab === 'youth_core' ? 'youth' : 'adult',
-      section: sectionTab,
+      targetGroup: questionSection === 'youth_core' ? 'youth' : 'adult',
+      section: questionSection,
       questionText: newText.trim(),
       placeholder: newPlaceholder.trim() || '자유롭게 생각을 적어 보세요.',
       sortOrder: maxOrder + 1,
@@ -165,17 +171,17 @@ export const QuestionEditorTab: React.FC = () => {
       {/* Section Sub-tabs */}
       <div className="flex flex-wrap gap-2">
         {sectionTabs.map((tab) => {
-          const active = sectionTab === tab.id;
+          const active = questionSection === tab.id;
           const count = questions.filter((q) => q.section === tab.id).length;
           return (
             <button
               key={tab.id}
               type="button"
               onClick={() => {
-                setSectionTab(tab.id);
+                setQuestionSection(tab.id);
                 setEditingId(null);
               }}
-              className={`inline-flex items-center gap-2 rounded-2xl border px-4 py-2 text-xs font-bold transition ${
+              className={`inline-flex items-center gap-2 rounded-2xl border px-4 py-2.5 text-sm font-bold transition ${
                 active
                   ? 'border-slate-900 bg-slate-900 text-white shadow-xs'
                   : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
@@ -366,9 +372,9 @@ export const QuestionEditorTab: React.FC = () => {
         onSubmit={handleAddQuestion}
         className="rounded-2xl border border-indigo-200 bg-indigo-50/40 p-4 sm:p-5 space-y-3"
       >
-        <h4 className="flex items-center gap-1.5 text-xs font-extrabold text-indigo-950">
+        <h4 className="flex items-center gap-1.5 text-sm font-extrabold text-indigo-950">
           <Plus className="w-4 h-4" />
-          선택한 탭({sectionTabs.find((t) => t.id === sectionTab)?.label})에 새 질문 추가
+          선택한 탭({sectionTabs.find((t) => t.id === questionSection)?.label})에 새 질문 추가
         </h4>
         <input
           type="text"

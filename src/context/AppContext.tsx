@@ -1,4 +1,12 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { DEFAULT_INSIGHT_QUESTIONS, getThemeForDivision } from '../constants/defaults';
 import {
   createEntry,
@@ -17,9 +25,15 @@ import type {
   AuthState,
   InsightQuestion,
   JournalEntry,
+  LandingFilter,
+  ModalState,
+  NavHistoryState,
+  NavSnapshot,
+  QuestionSection,
   Student,
   SyncStatus,
   TeacherComment,
+  TeacherTab,
   ThemeMode,
 } from '../types';
 import { generateId } from '../utils/idUtils';
@@ -28,6 +42,31 @@ interface ToastMessage {
   id: string;
   text: string;
   tone: 'success' | 'error' | 'info';
+}
+
+const INITIAL_NAV: NavSnapshot = {
+  auth: { role: 'guest' },
+  activeView: 'landing',
+  activeStudentId: null,
+  landingFilter: 'all',
+  teacherTab: 'students',
+  questionSection: 'youth_core',
+  modal: null,
+};
+
+function isNavHistoryState(state: unknown): state is NavHistoryState {
+  return Boolean(
+    state &&
+      typeof state === 'object' &&
+      (state as Partial<NavHistoryState>).__miNav === true
+  );
+}
+
+interface OpenJournalFormOptions {
+  studentId: string;
+  editingEntryId?: string | null;
+  enteredBy: 'student' | 'teacher';
+  replace?: boolean;
 }
 
 interface AppContextValue {
@@ -41,10 +80,23 @@ interface AppContextValue {
   activeView: ActiveView;
   activeStudentId: string | null;
   activeStudent: Student | null;
+  landingFilter: LandingFilter;
+  teacherTab: TeacherTab;
+  questionSection: QuestionSection;
+  modal: ModalState;
   themeMode: ThemeMode;
   toasts: ToastMessage[];
 
   showToast: (text: string, tone?: ToastMessage['tone']) => void;
+  setLandingFilter: (filter: LandingFilter) => void;
+  setTeacherTab: (tab: TeacherTab) => void;
+  setQuestionSection: (section: QuestionSection) => void;
+  openPinStudent: (studentId: string) => void;
+  openPinTeacher: () => void;
+  openJournalDetail: (entryId: string) => void;
+  openJournalForm: (options: OpenJournalFormOptions) => void;
+  closeModal: () => void;
+  goBack: () => void;
   loginAsStudent: (studentId: string) => void;
   loginAsTeacher: () => void;
   logout: () => void;
@@ -80,10 +132,77 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('local');
   const [isLoading, setIsLoading] = useState(true);
 
-  const [auth, setAuth] = useState<AuthState>({ role: 'guest' });
-  const [activeView, setActiveView] = useState<ActiveView>('landing');
-  const [activeStudentId, setActiveStudentId] = useState<string | null>(null);
+  const [nav, setNav] = useState<NavSnapshot>(INITIAL_NAV);
+  const navRef = useRef<NavSnapshot>(INITIAL_NAV);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+
+  const applyNav = useCallback(
+    (next: NavSnapshot, historyMode: 'push' | 'replace' | 'none' = 'push') => {
+      const prevStr = JSON.stringify(navRef.current);
+      const nextStr = JSON.stringify(next);
+      if (prevStr === nextStr && historyMode !== 'replace') {
+        return;
+      }
+
+      navRef.current = next;
+      setNav(next);
+
+      if (historyMode !== 'none' && typeof window !== 'undefined') {
+        const payload: NavHistoryState = { __miNav: true, ...next };
+        if (historyMode === 'replace') {
+          window.history.replaceState(payload, '', window.location.href);
+        } else {
+          window.history.pushState(payload, '', window.location.href);
+        }
+      }
+    },
+    []
+  );
+
+  // Initialize browser history state & listen for smartphone/browser back (popstate)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const currentState = window.history.state;
+    if (isNavHistoryState(currentState)) {
+      const restored: NavSnapshot = {
+        auth: currentState.auth ?? INITIAL_NAV.auth,
+        activeView: currentState.activeView ?? INITIAL_NAV.activeView,
+        activeStudentId: currentState.activeStudentId ?? null,
+        landingFilter: currentState.landingFilter ?? 'all',
+        teacherTab: currentState.teacherTab ?? 'students',
+        questionSection: currentState.questionSection ?? 'youth_core',
+        modal: currentState.modal ?? null,
+      };
+      navRef.current = restored;
+      setNav(restored);
+    } else {
+      const initialPayload: NavHistoryState = { __miNav: true, ...INITIAL_NAV };
+      window.history.replaceState(initialPayload, '', window.location.href);
+    }
+
+    const handlePopState = (event: PopStateEvent) => {
+      if (isNavHistoryState(event.state)) {
+        const restored: NavSnapshot = {
+          auth: event.state.auth ?? INITIAL_NAV.auth,
+          activeView: event.state.activeView ?? INITIAL_NAV.activeView,
+          activeStudentId: event.state.activeStudentId ?? null,
+          landingFilter: event.state.landingFilter ?? 'all',
+          teacherTab: event.state.teacherTab ?? 'students',
+          questionSection: event.state.questionSection ?? 'youth_core',
+          modal: event.state.modal ?? null,
+        };
+        navRef.current = restored;
+        setNav(restored);
+      } else {
+        navRef.current = INITIAL_NAV;
+        setNav(INITIAL_NAV);
+      }
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
   const showToast = useCallback((text: string, tone: ToastMessage['tone'] = 'success') => {
     const id = generateId('toast');
@@ -116,56 +235,198 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [refreshData]);
 
   const activeStudent = useMemo(
-    () => students.find((s) => s.id === activeStudentId) ?? null,
-    [students, activeStudentId]
+    () => students.find((s) => s.id === nav.activeStudentId) ?? null,
+    [students, nav.activeStudentId]
   );
 
   const themeMode: ThemeMode = useMemo(() => {
-    if (activeView === 'student-dashboard' || activeView === 'report') {
+    if (nav.activeView === 'student-dashboard' || nav.activeView === 'report') {
       return getThemeForDivision(activeStudent?.division);
     }
     return 'default';
-  }, [activeView, activeStudent]);
+  }, [nav.activeView, activeStudent]);
 
-  const loginAsStudent = useCallback((studentId: string) => {
-    setAuth({ role: 'student', studentId });
-    setActiveStudentId(studentId);
-    setActiveView('student-dashboard');
+  // --- History-backed Navigation Actions ---
+  const setLandingFilter = useCallback(
+    (landingFilter: LandingFilter) => {
+      applyNav({ ...navRef.current, landingFilter }, 'push');
+    },
+    [applyNav]
+  );
+
+  const setTeacherTab = useCallback(
+    (teacherTab: TeacherTab) => {
+      applyNav({ ...navRef.current, teacherTab, modal: null }, 'push');
+    },
+    [applyNav]
+  );
+
+  const setQuestionSection = useCallback(
+    (questionSection: QuestionSection) => {
+      applyNav({ ...navRef.current, questionSection }, 'push');
+    },
+    [applyNav]
+  );
+
+  const openPinStudent = useCallback(
+    (studentId: string) => {
+      applyNav(
+        { ...navRef.current, modal: { type: 'pin-student', studentId } },
+        'push'
+      );
+    },
+    [applyNav]
+  );
+
+  const openPinTeacher = useCallback(() => {
+    applyNav({ ...navRef.current, modal: { type: 'pin-teacher' } }, 'push');
+  }, [applyNav]);
+
+  const openJournalDetail = useCallback(
+    (entryId: string) => {
+      applyNav(
+        { ...navRef.current, modal: { type: 'journal-detail', entryId } },
+        'push'
+      );
+    },
+    [applyNav]
+  );
+
+  const openJournalForm = useCallback(
+    ({ studentId, editingEntryId = null, enteredBy, replace = false }: OpenJournalFormOptions) => {
+      applyNav(
+        {
+          ...navRef.current,
+          modal: { type: 'journal-form', studentId, editingEntryId, enteredBy },
+        },
+        replace ? 'replace' : 'push'
+      );
+    },
+    [applyNav]
+  );
+
+  const closeModal = useCallback(() => {
+    if (!navRef.current.modal) return;
+    if (
+      typeof window !== 'undefined' &&
+      isNavHistoryState(window.history.state) &&
+      window.history.state.modal !== null
+    ) {
+      window.history.back();
+    } else {
+      applyNav({ ...navRef.current, modal: null }, 'replace');
+    }
+  }, [applyNav]);
+
+  const goBack = useCallback(() => {
+    if (navRef.current.activeView === 'landing' && navRef.current.modal === null) {
+      return;
+    }
+    if (typeof window !== 'undefined') {
+      window.history.back();
+    }
   }, []);
+
+  const loginAsStudent = useCallback(
+    (studentId: string) => {
+      const hadPinModal = navRef.current.modal?.type === 'pin-student';
+      applyNav(
+        {
+          ...navRef.current,
+          auth: { role: 'student', studentId },
+          activeStudentId: studentId,
+          activeView: 'student-dashboard',
+          modal: null,
+        },
+        hadPinModal ? 'replace' : 'push'
+      );
+    },
+    [applyNav]
+  );
 
   const loginAsTeacher = useCallback(() => {
-    setAuth({ role: 'teacher' });
-    setActiveStudentId(null);
-    setActiveView('teacher');
-  }, []);
+    const hadPinModal = navRef.current.modal?.type === 'pin-teacher';
+    applyNav(
+      {
+        ...navRef.current,
+        auth: { role: 'teacher' },
+        activeStudentId: null,
+        activeView: 'teacher',
+        modal: null,
+      },
+      hadPinModal ? 'replace' : 'push'
+    );
+  }, [applyNav]);
 
   const logout = useCallback(() => {
-    setAuth({ role: 'guest' });
-    setActiveStudentId(null);
-    setActiveView('landing');
-  }, []);
+    applyNav(
+      {
+        ...navRef.current,
+        auth: { role: 'guest' },
+        activeStudentId: null,
+        activeView: 'landing',
+        modal: null,
+      },
+      'push'
+    );
+  }, [applyNav]);
 
-  const openStudentDashboard = useCallback((studentId: string) => {
-    setActiveStudentId(studentId);
-    setActiveView('student-dashboard');
-  }, []);
+  const openStudentDashboard = useCallback(
+    (studentId: string) => {
+      applyNav(
+        {
+          ...navRef.current,
+          activeStudentId: studentId,
+          activeView: 'student-dashboard',
+          modal: null,
+        },
+        'push'
+      );
+    },
+    [applyNav]
+  );
 
-  const openGrowthReport = useCallback((studentId: string) => {
-    setActiveStudentId(studentId);
-    setActiveView('report');
-  }, []);
+  const openGrowthReport = useCallback(
+    (studentId: string) => {
+      applyNav(
+        {
+          ...navRef.current,
+          activeStudentId: studentId,
+          activeView: 'report',
+          modal: null,
+        },
+        'push'
+      );
+    },
+    [applyNav]
+  );
 
   const openTeacherDashboard = useCallback(() => {
-    if (auth.role === 'teacher') {
-      setActiveView('teacher');
+    if (navRef.current.auth.role === 'teacher') {
+      applyNav(
+        {
+          ...navRef.current,
+          activeStudentId: null,
+          activeView: 'teacher',
+          modal: null,
+        },
+        'push'
+      );
     }
-  }, [auth.role]);
+  }, [applyNav]);
 
   const goLanding = useCallback(() => {
-    setActiveView('landing');
-    setActiveStudentId(null);
-    setAuth({ role: 'guest' });
-  }, []);
+    applyNav(
+      {
+        ...navRef.current,
+        auth: { role: 'guest' },
+        activeStudentId: null,
+        activeView: 'landing',
+        modal: null,
+      },
+      'push'
+    );
+  }, [applyNav]);
 
   // --- Mutations ---
   const addStudent = useCallback(
@@ -198,13 +459,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setStudents((prev) => prev.filter((s) => s.id !== studentId));
       setEntries((prev) => prev.filter((e) => e.studentId !== studentId));
       setComments((prev) => prev.filter((c) => c.studentId !== studentId));
-      if (activeStudentId === studentId) {
-        setActiveStudentId(null);
-        setActiveView(auth.role === 'teacher' ? 'teacher' : 'landing');
+      if (navRef.current.activeStudentId === studentId) {
+        applyNav(
+          {
+            ...navRef.current,
+            activeStudentId: null,
+            activeView: navRef.current.auth.role === 'teacher' ? 'teacher' : 'landing',
+            modal: null,
+          },
+          'replace'
+        );
       }
       showToast('수강생과 관련 일지가 삭제되었습니다.', 'info');
     },
-    [activeStudentId, auth.role, showToast]
+    [applyNav, showToast]
   );
 
   const addJournalEntry = useCallback(
@@ -292,13 +560,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     comments,
     syncStatus,
     isLoading,
-    auth,
-    activeView,
-    activeStudentId,
+    auth: nav.auth,
+    activeView: nav.activeView,
+    activeStudentId: nav.activeStudentId,
     activeStudent,
+    landingFilter: nav.landingFilter,
+    teacherTab: nav.teacherTab,
+    questionSection: nav.questionSection,
+    modal: nav.modal,
     themeMode,
     toasts,
     showToast,
+    setLandingFilter,
+    setTeacherTab,
+    setQuestionSection,
+    openPinStudent,
+    openPinTeacher,
+    openJournalDetail,
+    openJournalForm,
+    closeModal,
+    goBack,
     loginAsStudent,
     loginAsTeacher,
     logout,
@@ -326,4 +607,3 @@ export function useApp(): AppContextValue {
   if (!ctx) throw new Error('useApp must be used inside AppProvider');
   return ctx;
 }
-

@@ -109,7 +109,7 @@ export const JournalDetailModal: React.FC<JournalDetailModalProps> = ({
           <div className="mt-5 space-y-5">
             {/* Block 1 */}
             <section className="rounded-2xl bg-[var(--bg-subtle)] p-4 space-y-3">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+              <h4 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-[var(--text-muted)]">
                 연습 체크 &amp; 자기 평가
               </h4>
               {entry.practicePoints.length > 0 && (
@@ -117,20 +117,20 @@ export const JournalDetailModal: React.FC<JournalDetailModalProps> = ({
                   {entry.practicePoints.map((tag) => (
                     <span
                       key={tag}
-                      className="rounded-full bg-white border border-[var(--border-color)] px-2.5 py-1 text-xs font-semibold text-slate-700"
+                      className="rounded-full bg-white border border-[var(--border-color)] px-3 py-1 text-xs sm:text-sm font-semibold text-slate-700"
                     >
                       {tag}
                     </span>
                   ))}
                 </div>
               )}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-                <div className="rounded-xl bg-white p-3 border border-slate-100">
-                  <p className="text-xs font-bold text-emerald-600">잘 된 점</p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[15px] sm:text-sm leading-relaxed">
+                <div className="rounded-xl bg-white p-3.5 border border-slate-100">
+                  <p className="text-xs sm:text-sm font-bold text-emerald-600">잘 된 점</p>
                   <p className="mt-1 text-slate-700">{entry.goodPoint || '작성된 내용 없음'}</p>
                 </div>
-                <div className="rounded-xl bg-white p-3 border border-slate-100">
-                  <p className="text-xs font-bold text-slate-600">아쉬운 점</p>
+                <div className="rounded-xl bg-white p-3.5 border border-slate-100">
+                  <p className="text-xs sm:text-sm font-bold text-slate-600">아쉬운 점</p>
                   <p className="mt-1 text-slate-700">{entry.improvePoint || '작성된 내용 없음'}</p>
                 </div>
               </div>
@@ -139,8 +139,8 @@ export const JournalDetailModal: React.FC<JournalDetailModalProps> = ({
             {/* Block 2: Insight */}
             {filledInsights.length > 0 && (
               <section className="space-y-2.5">
-                <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                  <Sparkles className="w-3.5 h-3.5 text-[var(--accent-secondary)]" />
+                <h4 className="flex items-center gap-1.5 text-xs sm:text-sm font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                  <Sparkles className="w-4 h-4 text-[var(--accent-secondary)]" />
                   과정과 발견 (Insight)
                 </h4>
                 <div className="space-y-2.5">
@@ -149,11 +149,11 @@ export const JournalDetailModal: React.FC<JournalDetailModalProps> = ({
                       key={ans.questionId}
                       className="rounded-2xl border border-slate-200 bg-white p-4"
                     >
-                      <span className="inline-block rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">
+                      <span className="inline-block rounded-md bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-600">
                         {QUESTION_SECTION_LABELS[ans.section]}
                       </span>
-                      <p className="mt-1.5 text-xs font-bold text-slate-700">{ans.questionText}</p>
-                      <p className="mt-1.5 text-sm leading-relaxed text-slate-900 whitespace-pre-wrap">
+                      <p className="mt-1.5 text-sm font-bold text-slate-700">{ans.questionText}</p>
+                      <p className="mt-1.5 text-[15px] sm:text-base leading-relaxed text-slate-900 whitespace-pre-wrap">
                         {ans.answer}
                       </p>
                     </div>
@@ -164,7 +164,7 @@ export const JournalDetailModal: React.FC<JournalDetailModalProps> = ({
 
             {/* Block 3: Mood & Closing & Photos */}
             <section className="space-y-3">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+              <h4 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-[var(--text-muted)]">
                 연습 느낌 &amp; 마무리 기록
               </h4>
               {entry.moodTags.length > 0 && (
@@ -172,7 +172,7 @@ export const JournalDetailModal: React.FC<JournalDetailModalProps> = ({
                   {entry.moodTags.map((tag) => (
                     <span
                       key={tag}
-                      className="rounded-full bg-indigo-50 border border-indigo-100 px-2.5 py-1 text-xs font-semibold text-indigo-700"
+                      className="rounded-full bg-indigo-50 border border-indigo-100 px-3 py-1 text-xs sm:text-sm font-semibold text-indigo-700"
                     >
                       {tag}
                     </span>
@@ -181,8 +181,8 @@ export const JournalDetailModal: React.FC<JournalDetailModalProps> = ({
               )}
               {entry.closingNote && (
                 <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-4">
-                  <p className="text-xs font-bold text-slate-500">나에게 주는 칭찬 / 다음 다짐</p>
-                  <p className="mt-1 text-sm font-medium text-slate-800">{entry.closingNote}</p>
+                  <p className="text-xs sm:text-sm font-bold text-slate-500">나에게 주는 칭찬 / 다음 다짐</p>
+                  <p className="mt-1 text-[15px] sm:text-base font-medium leading-relaxed text-slate-800">{entry.closingNote}</p>
                 </div>
               )}
 

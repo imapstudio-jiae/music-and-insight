@@ -14,6 +14,36 @@ export type SyncStatus = 'supabase' | 'local' | 'fallback-error';
 
 export type ActiveView = 'landing' | 'student-dashboard' | 'report' | 'teacher';
 
+export type LandingFilter = 'all' | Division;
+
+export type TeacherTab = 'students' | 'journals' | 'reports' | 'questions';
+
+export type ModalState =
+  | null
+  | { type: 'pin-student'; studentId: string }
+  | { type: 'pin-teacher' }
+  | {
+      type: 'journal-form';
+      studentId: string;
+      editingEntryId?: string | null;
+      enteredBy: 'student' | 'teacher';
+    }
+  | { type: 'journal-detail'; entryId: string };
+
+export interface NavSnapshot {
+  auth: AuthState;
+  activeView: ActiveView;
+  activeStudentId: string | null;
+  landingFilter: LandingFilter;
+  teacherTab: TeacherTab;
+  questionSection: QuestionSection;
+  modal: ModalState;
+}
+
+export interface NavHistoryState extends NavSnapshot {
+  __miNav: true;
+}
+
 export interface Student {
   id: string;
   name: string;
@@ -78,4 +108,3 @@ export type AuthState =
   | { role: 'guest' }
   | { role: 'student'; studentId: string }
   | { role: 'teacher' };
-

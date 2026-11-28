@@ -1,9 +1,9 @@
 import React from 'react';
 import {
   ArrowLeft,
+  ChevronLeft,
   Cloud,
   HardDrive,
-  LogOut,
   Music2,
   ShieldCheck,
   Sparkles,
@@ -22,8 +22,8 @@ export const Header: React.FC<HeaderProps> = ({ onOpenTeacherLogin }) => {
     activeView,
     activeStudent,
     syncStatus,
+    goBack,
     goLanding,
-    logout,
     openTeacherDashboard,
   } = useApp();
 
@@ -47,18 +47,30 @@ export const Header: React.FC<HeaderProps> = ({ onOpenTeacherLogin }) => {
     );
 
   return (
-    <header className="no-print sticky top-0 z-40 border-b border-[var(--border-color)] bg-white/85 backdrop-blur-md">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
-        {/* Left: Home back link + Brand Logo */}
-        <div className="flex items-center gap-3 min-w-0">
-          <a
-            href={STUDIO_HOME_URL}
-            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 hover:text-slate-900 shrink-0"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">I-M-A-P 스튜디오 홈</span>
-            <span className="sm:hidden">스튜디오 홈</span>
-          </a>
+    <header className="no-print sticky top-0 z-40 w-full border-b border-[var(--border-color)] bg-white/90 backdrop-blur-md">
+      <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-3 py-2.5 sm:px-6 sm:py-3">
+        {/* Left: Minimal Back Arrow (sub-views) or Studio Home Link (landing) + Brand Logo */}
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+          {activeView !== 'landing' ? (
+            <button
+              type="button"
+              onClick={goBack}
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-700 transition hover:bg-slate-100 hover:text-slate-900 active:scale-95"
+              aria-label="뒤로 가기"
+              title="뒤로 가기"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+          ) : (
+            <a
+              href={STUDIO_HOME_URL}
+              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-2 text-xs sm:text-sm font-semibold text-slate-700 transition hover:bg-slate-100 hover:text-slate-900 shrink-0"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">I-M-A-P 스튜디오 홈</span>
+              <span className="sm:hidden">스튜디오 홈</span>
+            </a>
+          )}
 
           <button
             type="button"
@@ -70,7 +82,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenTeacherLogin }) => {
             </span>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <span className="truncate text-base font-bold tracking-tight text-[var(--text-primary)]">
+                <span className="truncate text-[15px] sm:text-base font-bold tracking-tight text-[var(--text-primary)]">
                   Music &amp; Insight
                 </span>
                 <Sparkles className="hidden sm:inline w-3.5 h-3.5 text-[var(--accent-secondary)] shrink-0" />
@@ -87,54 +99,36 @@ export const Header: React.FC<HeaderProps> = ({ onOpenTeacherLogin }) => {
           {syncBadge}
 
           {auth.role === 'student' && activeStudent && (
-            <div className="flex items-center gap-2 rounded-full border border-[var(--border-color)] bg-[var(--bg-subtle)] pl-3 pr-1.5 py-1">
-              <span className="text-xs font-bold text-[var(--text-primary)]">
+            <div className="flex items-center gap-1.5 rounded-full border border-[var(--border-color)] bg-[var(--bg-subtle)] px-3 py-1.5">
+              <span className="text-xs sm:text-sm font-bold text-[var(--text-primary)]">
                 {activeStudent.name}
               </span>
               <DivisionBadge division={activeStudent.division} />
-              <button
-                type="button"
-                onClick={logout}
-                className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-1 text-[11px] font-semibold text-slate-600 border border-slate-200 hover:bg-slate-100 transition"
-                title="로그아웃 및 수강생 전환"
-              >
-                <LogOut className="w-3 h-3" />
-                <span className="hidden sm:inline">나가기</span>
-              </button>
             </div>
           )}
 
           {auth.role === 'teacher' ? (
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={openTeacherDashboard}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                  activeView === 'teacher'
-                    ? 'bg-slate-900 text-white shadow-sm'
-                    : 'bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100'
-                }`}
-              >
-                <ShieldCheck className="w-3.5 h-3.5" />
-                <span>선생님 관리 모드</span>
-              </button>
-              <button
-                type="button"
-                onClick={logout}
-                className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 transition"
-              >
-                <LogOut className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">로그아웃</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={openTeacherDashboard}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs sm:text-sm font-semibold transition ${
+                activeView === 'teacher'
+                  ? 'bg-slate-900 text-white shadow-sm'
+                  : 'bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100'
+              }`}
+            >
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>선생님 관리</span>
+            </button>
           ) : (
             <button
               type="button"
               onClick={onOpenTeacherLogin}
-              className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-800 shadow-xs transition hover:bg-slate-900 hover:text-white hover:border-slate-900"
+              className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3 sm:px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-800 shadow-xs transition hover:bg-slate-900 hover:text-white hover:border-slate-900"
             >
               <ShieldCheck className="w-3.5 h-3.5" />
-              <span>선생님 관리 모드</span>
+              <span className="hidden sm:inline">선생님 관리 모드</span>
+              <span className="sm:hidden">선생님</span>
             </button>
           )}
         </div>
@@ -142,4 +136,3 @@ export const Header: React.FC<HeaderProps> = ({ onOpenTeacherLogin }) => {
     </header>
   );
 };
-

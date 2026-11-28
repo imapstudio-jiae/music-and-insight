@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import {
   Award,
   BookOpen,
@@ -24,14 +24,13 @@ export const StudentDashboard: React.FC = () => {
     auth,
     activeStudent,
     entries,
+    modal,
     openGrowthReport,
-    openTeacherDashboard,
+    openJournalDetail,
+    openJournalForm,
+    closeModal,
     removeJournalEntry,
   } = useApp();
-
-  const [isFormOpen, setIsFormOpen] = useState(false);
-  const [editingEntry, setEditingEntry] = useState<JournalEntry | null>(null);
-  const [selectedEntry, setSelectedEntry] = useState<JournalEntry | null>(null);
 
   const studentEntries = useMemo(() => {
     if (!activeStudent) return [];
@@ -45,35 +44,44 @@ export const StudentDashboard: React.FC = () => {
   const isAdult = activeStudent.division === 'adult';
   const chartColor = isAdult ? '#3b82f6' : '#10b981';
 
+  const selectedEntry =
+    modal?.type === 'journal-detail'
+      ? studentEntries.find((e) => e.id === modal.entryId) ?? null
+      : null;
+
+  const isFormOpen =
+    modal?.type === 'journal-form' && modal.studentId === activeStudent.id;
+  const editingEntry =
+    isFormOpen && modal.editingEntryId
+      ? studentEntries.find((e) => e.id === modal.editingEntryId) ?? null
+      : null;
+
   const handleCreateNew = () => {
-    setEditingEntry(null);
-    setIsFormOpen(true);
+    openJournalForm({
+      studentId: activeStudent.id,
+      editingEntryId: null,
+      enteredBy: auth.role === 'teacher' ? 'teacher' : 'student',
+    });
   };
 
   const handleEditEntry = (entry: JournalEntry) => {
-    setSelectedEntry(null);
-    setEditingEntry(entry);
-    setIsFormOpen(true);
+    openJournalForm({
+      studentId: activeStudent.id,
+      editingEntryId: entry.id,
+      enteredBy: auth.role === 'teacher' ? 'teacher' : 'student',
+      replace: true,
+    });
   };
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+    <main className="mx-auto w-full max-w-6xl px-4 py-5 sm:px-6 sm:py-8">
       {/* Greeting & Primary Actions */}
       <section className="theme-card p-5 sm:p-7">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              {auth.role === 'teacher' && (
-                <button
-                  type="button"
-                  onClick={openTeacherDashboard}
-                  className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-200 transition"
-                >
-                  ← 관리자 화면으로
-                </button>
-              )}
               <DivisionBadge division={activeStudent.division} size="md" />
-              <span className="text-xs font-semibold text-[var(--text-muted)]">
+              <span className="text-sm font-semibold text-[var(--text-muted)]">
                 {isAdult ? '아틀리에 사유와 감각 아카이브' : '장기 성장 일지 프로젝트'}
               </span>
             </div>
@@ -83,18 +91,18 @@ export const StudentDashboard: React.FC = () => {
                 ? `${activeStudent.name}님의 음악 사유 노트`
                 : `${activeStudent.name}의 음악 성장 일지`}
             </h1>
-            <p className="mt-1 text-sm text-[var(--text-secondary)]">
+            <p className="mt-1.5 text-[15px] sm:text-base leading-relaxed text-[var(--text-secondary)]">
               {isAdult
                 ? '연주 기술과 내면의 호흡을 차분히 기록하며 나만의 음악적 언어를 가꾸는 시간입니다.'
-                : '집에서, 그리고 스튜디오에서 쌓인 오늘의 연습 한 줄이 멋진 연주회로 이어져요!'}
+                : '오늘의 연습이 나만의 성장 리포트로 이어져요'}
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
             <button
               type="button"
               onClick={() => openGrowthReport(activeStudent.id)}
-              className="theme-control inline-flex items-center gap-2 border border-[var(--border-strong)] bg-white px-4 py-2.5 text-sm font-bold text-[var(--text-primary)] shadow-2xs transition hover:bg-[var(--bg-subtle)]"
+              className="theme-control inline-flex items-center justify-center gap-2 border border-[var(--border-strong)] bg-white px-4 py-3 sm:py-2.5 text-[15px] font-bold text-[var(--text-primary)] shadow-2xs transition hover:bg-[var(--bg-subtle)]"
             >
               <FileBarChart2 className="w-4 h-4 text-[var(--accent-secondary)]" />
               <span>성장 리포트 보기</span>
@@ -103,7 +111,7 @@ export const StudentDashboard: React.FC = () => {
             <button
               type="button"
               onClick={handleCreateNew}
-              className="theme-control inline-flex items-center gap-2 bg-[var(--accent-primary)] px-5 py-2.5 text-sm font-bold text-[var(--accent-primary-text)] shadow-sm transition hover:bg-[var(--accent-primary-hover)]"
+              className="theme-control inline-flex items-center justify-center gap-2 bg-[var(--accent-primary)] px-5 py-3 sm:py-2.5 text-[15px] font-bold text-[var(--accent-primary-text)] shadow-sm transition hover:bg-[var(--accent-primary-hover)]"
             >
               <Plus className="w-4 h-4" />
               <span>오늘의 일지 작성</span>
@@ -118,7 +126,7 @@ export const StudentDashboard: React.FC = () => {
         <div className="theme-card p-5 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-[var(--text-muted)]">
+              <span className="text-sm font-bold text-[var(--text-muted)]">
                 누적 기록 일수
               </span>
               <Award className="w-4 h-4 text-[var(--accent-secondary)]" />
@@ -127,22 +135,22 @@ export const StudentDashboard: React.FC = () => {
               <span className="text-3xl font-extrabold text-[var(--text-primary)]">
                 {stats.uniqueDays}일
               </span>
-              <span className="text-xs font-semibold text-[var(--text-muted)]">
+              <span className="text-sm font-semibold text-[var(--text-muted)]">
                 (총 {stats.totalEntries}회 작성)
               </span>
             </div>
           </div>
 
           <div className="mt-4">
-            <div className="flex items-center justify-between text-[11px] font-semibold text-[var(--text-secondary)]">
+            <div className="flex items-center justify-between text-xs sm:text-sm font-semibold text-[var(--text-secondary)]">
               <span className="inline-flex items-center gap-1">
-                <Home className="w-3 h-3 text-emerald-500" /> 집 {stats.homeCount}회 ({stats.homePct}%)
+                <Home className="w-3.5 h-3.5 text-emerald-500" /> 집 {stats.homeCount}회 ({stats.homePct}%)
               </span>
               <span className="inline-flex items-center gap-1">
-                <Music2 className="w-3 h-3 text-indigo-500" /> 스튜디오 {stats.studioCount}회 ({stats.studioPct}%)
+                <Music2 className="w-3.5 h-3.5 text-indigo-500" /> 스튜디오 {stats.studioCount}회 ({stats.studioPct}%)
               </span>
             </div>
-            <div className="mt-1.5 flex h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+            <div className="mt-2 flex h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
               {stats.totalEntries > 0 ? (
                 <>
                   <div
@@ -164,7 +172,7 @@ export const StudentDashboard: React.FC = () => {
         {/* Card 2: Self Score Trend Mini Chart */}
         <div className="theme-card p-5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-[var(--text-muted)]">
+            <span className="text-sm font-bold text-[var(--text-muted)]">
               스스로 점수 추이 (1~10점)
             </span>
             <TrendingUp className="w-4 h-4 text-[var(--accent-primary)]" />
@@ -175,7 +183,7 @@ export const StudentDashboard: React.FC = () => {
             </span>
             {stats.scorePoints.length >= 2 && (
               <span
-                className={`text-xs font-bold ${
+                className={`text-sm font-bold ${
                   stats.scoreTrendDelta >= 0 ? 'text-emerald-600' : 'text-rose-500'
                 }`}
               >
@@ -197,7 +205,7 @@ export const StudentDashboard: React.FC = () => {
         <div className="theme-card p-5 flex flex-col justify-between gap-3">
           <div>
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-[var(--text-muted)]">
+              <span className="text-sm font-bold text-[var(--text-muted)]">
                 연습 포인트 Top 4
               </span>
               <Sparkles className="w-4 h-4 text-[var(--accent-secondary)]" />
@@ -207,31 +215,31 @@ export const StudentDashboard: React.FC = () => {
                 stats.topPracticePoints.map((item) => (
                   <span
                     key={item.tag}
-                    className="rounded-full bg-[var(--accent-secondary-soft)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--text-primary)]"
+                    className="rounded-full bg-[var(--accent-secondary-soft)] px-2.5 py-1 text-xs sm:text-sm font-bold text-[var(--text-primary)]"
                   >
                     {item.tag} <span className="opacity-65">({item.count})</span>
                   </span>
                 ))
               ) : (
-                <span className="text-xs text-[var(--text-muted)]">태그 기록 대기 중</span>
+                <span className="text-sm text-[var(--text-muted)]">태그 기록 대기 중</span>
               )}
             </div>
           </div>
 
           <div className="border-t border-[var(--border-color)] pt-2.5">
-            <span className="text-xs font-bold text-[var(--text-muted)]">느낌 태그 Top 4</span>
+            <span className="text-sm font-bold text-[var(--text-muted)]">느낌 태그 Top 4</span>
             <div className="mt-1.5 flex flex-wrap gap-1.5">
               {stats.topMoodTags.length > 0 ? (
                 stats.topMoodTags.map((item) => (
                   <span
                     key={item.tag}
-                    className="rounded-full border border-[var(--border-color)] bg-[var(--bg-subtle)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--text-secondary)]"
+                    className="rounded-full border border-[var(--border-color)] bg-[var(--bg-subtle)] px-2.5 py-1 text-xs sm:text-sm font-semibold text-[var(--text-secondary)]"
                   >
                     {item.tag} <span className="opacity-65">({item.count})</span>
                   </span>
                 ))
               ) : (
-                <span className="text-xs text-[var(--text-muted)]">태그 기록 대기 중</span>
+                <span className="text-sm text-[var(--text-muted)]">태그 기록 대기 중</span>
               )}
             </div>
           </div>
@@ -241,29 +249,29 @@ export const StudentDashboard: React.FC = () => {
         <div className="theme-card p-5 flex flex-col justify-between bg-gradient-to-br from-white to-[var(--bg-subtle)]">
           <div>
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-[var(--text-muted)]">
+              <span className="text-sm font-bold text-[var(--text-muted)]">
                 최근 교재 진도 하이라이트
               </span>
               <BookOpen className="w-4 h-4 text-[var(--accent-primary)]" />
             </div>
             {stats.latestEntry ? (
               <div className="mt-3">
-                <p className="text-base font-extrabold text-[var(--text-primary)] leading-snug">
+                <p className="text-base sm:text-lg font-extrabold text-[var(--text-primary)] leading-snug">
                   {stats.latestEntry.textbookProgress || '교재 진도 미입력'}
                 </p>
-                <p className="mt-1.5 text-xs font-semibold text-[var(--accent-secondary)]">
+                <p className="mt-1.5 text-sm font-semibold text-[var(--accent-secondary)]">
                   {stats.latestEntry.practicePiece || '연습 곡목'}
                 </p>
               </div>
             ) : (
-              <p className="mt-3 text-xs text-[var(--text-muted)]">
+              <p className="mt-3 text-sm text-[var(--text-muted)]">
                 첫 일지를 작성하면 최신 교재 진도가 표시됩니다.
               </p>
             )}
           </div>
 
           {stats.latestEntry && (
-            <p className="mt-4 text-[11px] font-medium text-[var(--text-muted)]">
+            <p className="mt-4 text-xs sm:text-sm font-medium text-[var(--text-muted)]">
               최근 업데이트 · {formatKoreanDate(stats.latestEntry.date)}
             </p>
           )}
@@ -274,13 +282,13 @@ export const StudentDashboard: React.FC = () => {
       <JournalTimeline
         entries={studentEntries}
         isAdult={isAdult}
-        onSelectEntry={setSelectedEntry}
+        onSelectEntry={(entry) => openJournalDetail(entry.id)}
       />
 
       {/* Detail Modal */}
       <JournalDetailModal
         entry={selectedEntry}
-        onClose={() => setSelectedEntry(null)}
+        onClose={closeModal}
         onEdit={handleEditEntry}
         onDelete={removeJournalEntry}
       />
@@ -290,13 +298,11 @@ export const StudentDashboard: React.FC = () => {
         isOpen={isFormOpen}
         student={activeStudent}
         editingEntry={editingEntry}
-        enteredBy={auth.role === 'teacher' ? 'teacher' : 'student'}
-        onClose={() => {
-          setIsFormOpen(false);
-          setEditingEntry(null);
-        }}
+        enteredBy={
+          isFormOpen ? modal.enteredBy : auth.role === 'teacher' ? 'teacher' : 'student'
+        }
+        onClose={closeModal}
       />
     </main>
   );
 };
-
