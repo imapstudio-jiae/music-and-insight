@@ -1,7 +1,7 @@
 import type { Division, InsightQuestion, QuestionSection, ThemeMode } from '../types';
 
 export const TEACHER_PIN = '0000';
-export const STUDIO_HOME_URL = 'https://imap.jistag2.kr';
+export const STUDIO_HOME_URL = 'https://imap.jistage.kr';
 
 export const DIVISION_LABELS: Record<Division, string> = {
   elementary: '초등부',
