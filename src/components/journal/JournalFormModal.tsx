@@ -697,7 +697,7 @@ export const JournalFormModal: React.FC<JournalFormModalProps> = ({
                     }
                   }}
                   placeholder="직접 입력 (예: 아르페지오균형)"
-                  className="flex-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-base sm:text-sm text-slate-800 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
+                  className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-base sm:text-sm text-slate-800 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
                 />
                 <button
                   type="button"
