@@ -528,10 +528,10 @@ export const GrowthReportView: React.FC = () => {
                 <div>
                   <h2 className="flex items-center gap-1.5 text-base sm:text-lg font-extrabold text-slate-900">
                     <Quote className="w-4 h-4 text-indigo-500" />
-                    Insight 핵심 문장 모음 (연주회 프로그램 노트)
+                    Insight 핵심 문장 모음 (성장 리포트)
                   </h2>
                   <p className="no-print text-sm text-slate-500 mt-0.5">
-                    체크박스로 인쇄 및 프로그램 노트에 실을 문장을 자유롭게 선택할 수 있습니다.
+                    체크박스로 인쇄 및 성장 리포트에 실을 문장을 자유롭게 선택할 수 있습니다.
                   </p>
                 </div>
                 <span className="no-print text-sm font-semibold text-slate-500 shrink-0">
