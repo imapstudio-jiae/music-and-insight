@@ -4,6 +4,7 @@ import {
   ChevronLeft,
   Cloud,
   HardDrive,
+  LogOut,
   Music2,
   Share2,
   ShieldCheck,
@@ -25,6 +26,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenTeacherLogin }) => {
     syncStatus,
     goBack,
     goLanding,
+    logout,
     openTeacherDashboard,
   } = useApp();
 
@@ -63,6 +65,10 @@ export const Header: React.FC<HeaderProps> = ({ onOpenTeacherLogin }) => {
     );
   }
 
+  const showSubViewBack =
+    (auth.role === 'student' && activeView !== 'student-dashboard') ||
+    (auth.role === 'teacher' && activeView !== 'teacher');
+
   const syncBadge =
     syncStatus === 'supabase' ? (
       <span
@@ -85,9 +91,9 @@ export const Header: React.FC<HeaderProps> = ({ onOpenTeacherLogin }) => {
   return (
     <header className="no-print sticky top-0 z-40 w-full border-b border-[var(--border-color)] bg-white/90 backdrop-blur-md">
       <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-3 py-2.5 sm:px-6 sm:py-3">
-        {/* Left: Minimal Back Arrow (sub-views) or Studio Home Link (landing) + Brand Logo */}
+        {/* Left: Back Arrow (sub-views) or Studio Home Link (top view) + Brand Logo */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-          {activeView !== 'landing' ? (
+          {showSubViewBack ? (
             <button
               type="button"
               onClick={goBack}
@@ -127,42 +133,66 @@ export const Header: React.FC<HeaderProps> = ({ onOpenTeacherLogin }) => {
           </button>
         </div>
 
-        {/* Right: Sync Badge + Active Context + Teacher Mode */}
+        {/* Right: Sync Badge + Active Session + Compact Logout / Teacher Entry */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {syncBadge}
 
           {auth.role === 'student' && activeStudent && (
-            <div className="flex items-center gap-1.5 rounded-full border border-[var(--border-color)] bg-[var(--bg-subtle)] px-2.5 sm:px-3 py-1 sm:py-1.5">
-              <span className="whitespace-nowrap text-xs sm:text-sm font-bold text-[var(--text-primary)]">
-                {activeStudent.name}
-              </span>
-              <span className="hidden sm:inline-flex">
-                <DivisionBadge division={activeStudent.division} />
-              </span>
-            </div>
+            <>
+              <div className="flex items-center gap-1.5 rounded-full border border-[var(--border-color)] bg-[var(--bg-subtle)] px-2.5 sm:px-3 py-1 sm:py-1.5">
+                <span className="whitespace-nowrap text-xs sm:text-sm font-bold text-[var(--text-primary)]">
+                  {activeStudent.name}
+                </span>
+                <span className="hidden sm:inline-flex">
+                  <DivisionBadge division={activeStudent.division} />
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={logout}
+                className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900 whitespace-nowrap transition"
+                title="로그아웃"
+              >
+                <LogOut className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden sm:inline">로그아웃</span>
+              </button>
+            </>
           )}
 
-          {auth.role === 'teacher' ? (
-            <button
-              type="button"
-              onClick={openTeacherDashboard}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 sm:px-3.5 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold whitespace-nowrap transition ${
-                activeView === 'teacher'
-                  ? 'bg-slate-900 text-white shadow-sm'
-                  : 'bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100'
-              }`}
-            >
-              <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-              <span>선생님 관리</span>
-            </button>
-          ) : (
+          {auth.role === 'teacher' && (
+            <>
+              <button
+                type="button"
+                onClick={openTeacherDashboard}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 sm:px-3.5 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold whitespace-nowrap transition ${
+                  activeView === 'teacher'
+                    ? 'bg-slate-900 text-white shadow-sm'
+                    : 'bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100'
+                }`}
+              >
+                <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                <span>선생님 관리</span>
+              </button>
+              <button
+                type="button"
+                onClick={logout}
+                className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900 whitespace-nowrap transition"
+                title="로그아웃"
+              >
+                <LogOut className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden sm:inline">로그아웃</span>
+              </button>
+            </>
+          )}
+
+          {auth.role === 'guest' && (
             <button
               type="button"
               onClick={onOpenTeacherLogin}
               className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-slate-800 shadow-xs whitespace-nowrap transition hover:bg-slate-900 hover:text-white hover:border-slate-900"
             >
               <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-              <span className="hidden sm:inline">선생님 관리 모드</span>
+              <span className="hidden sm:inline">선생님 입장</span>
               <span className="sm:hidden">선생님</span>
             </button>
           )}

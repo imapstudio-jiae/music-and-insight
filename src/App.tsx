@@ -18,7 +18,6 @@ const AppShell: React.FC = () => {
     isLoading,
     isShareMode,
     modal,
-    openPinStudent,
     openPinTeacher,
     closeModal,
     loginAsStudent,
@@ -65,7 +64,7 @@ const AppShell: React.FC = () => {
       ) : (
         <>
           {activeView === 'landing' && (
-            <LandingPage onSelectStudent={(student) => openPinStudent(student.id)} />
+            <LandingPage onOpenTeacherLogin={openPinTeacher} />
           )}
           {activeView === 'student-dashboard' && <StudentDashboard />}
           {activeView === 'report' && <GrowthReportView />}

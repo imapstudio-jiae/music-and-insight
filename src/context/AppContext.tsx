@@ -44,6 +44,44 @@ interface ToastMessage {
   tone: 'success' | 'error' | 'info';
 }
 
+const SESSION_STORAGE_KEY = 'imap_mi_auth_session_v1';
+
+interface PersistedStudentSession {
+  role: 'student';
+  studentId: string;
+}
+
+function readPersistedStudentSession(): PersistedStudentSession | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(SESSION_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<PersistedStudentSession>;
+    if (parsed.role === 'student' && typeof parsed.studentId === 'string' && parsed.studentId.trim()) {
+      return { role: 'student', studentId: parsed.studentId };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function writePersistedStudentSession(studentId: string | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (studentId) {
+      window.localStorage.setItem(
+        SESSION_STORAGE_KEY,
+        JSON.stringify({ role: 'student', studentId })
+      );
+    } else {
+      window.localStorage.removeItem(SESSION_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage write errors
+  }
+}
+
 function getSharedStudentIdFromLocation(): string | null {
   if (typeof window === 'undefined') return null;
   const raw = new URLSearchParams(window.location.search).get('share');
@@ -158,6 +196,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const [nav, setNav] = useState<NavSnapshot>(INITIAL_NAV);
   const navRef = useRef<NavSnapshot>(INITIAL_NAV);
+  const restoredSessionRef = useRef(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
   const applyNav = useCallback(
@@ -249,8 +288,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setQuestions(snapshot.questions);
     setComments(snapshot.comments);
     setSyncStatus(snapshot.syncStatus);
+
+    if (!isShareMode && !restoredSessionRef.current) {
+      restoredSessionRef.current = true;
+      const saved = readPersistedStudentSession();
+      if (saved) {
+        const exists = snapshot.students.some((s) => s.id === saved.studentId);
+        if (exists) {
+          applyNav(
+            {
+              ...INITIAL_NAV,
+              auth: { role: 'student', studentId: saved.studentId },
+              activeView: 'student-dashboard',
+              activeStudentId: saved.studentId,
+            },
+            'replace'
+          );
+        } else {
+          writePersistedStudentSession(null);
+        }
+      }
+    }
+
     setIsLoading(false);
-  }, []);
+  }, [applyNav, isShareMode]);
 
   useEffect(() => {
     let cleanup: (() => void) | undefined;
@@ -368,6 +429,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const loginAsStudent = useCallback(
     (studentId: string) => {
       if (isShareMode) return;
+      writePersistedStudentSession(studentId);
       const hadPinModal = navRef.current.modal?.type === 'pin-student';
       applyNav(
         {
@@ -385,6 +447,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const loginAsTeacher = useCallback(() => {
     if (isShareMode) return;
+    writePersistedStudentSession(null);
     const hadPinModal = navRef.current.modal?.type === 'pin-teacher';
     applyNav(
       {
@@ -400,16 +463,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const logout = useCallback(() => {
     if (isShareMode) return;
-    applyNav(
-      {
-        ...navRef.current,
-        auth: { role: 'guest' },
-        activeStudentId: null,
-        activeView: 'landing',
-        modal: null,
-      },
-      'push'
-    );
+    writePersistedStudentSession(null);
+    applyNav({ ...INITIAL_NAV }, 'replace');
   }, [applyNav, isShareMode]);
 
   const openStudentDashboard = useCallback(
@@ -461,16 +516,31 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const goLanding = useCallback(() => {
     if (isShareMode) return;
-    applyNav(
-      {
-        ...navRef.current,
-        auth: { role: 'guest' },
-        activeStudentId: null,
-        activeView: 'landing',
-        modal: null,
-      },
-      'push'
-    );
+    if (navRef.current.auth.role === 'student') {
+      applyNav(
+        {
+          ...navRef.current,
+          activeStudentId: navRef.current.auth.studentId,
+          activeView: 'student-dashboard',
+          modal: null,
+        },
+        'push'
+      );
+      return;
+    }
+    if (navRef.current.auth.role === 'teacher') {
+      applyNav(
+        {
+          ...navRef.current,
+          activeStudentId: null,
+          activeView: 'teacher',
+          modal: null,
+        },
+        'push'
+      );
+      return;
+    }
+    applyNav({ ...INITIAL_NAV }, 'push');
   }, [applyNav, isShareMode]);
 
   // --- Mutations ---
