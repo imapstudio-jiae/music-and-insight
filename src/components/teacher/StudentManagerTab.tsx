@@ -5,12 +5,14 @@ import {
   FileBarChart2,
   Music,
   Plus,
+  Share2,
   Trash2,
   UserPlus,
 } from 'lucide-react';
 import { DEFAULT_TEACHER_NAME, INSTRUMENT_PRESETS } from '../../constants/defaults';
 import { useApp } from '../../context/AppContext';
 import type { Division, Student } from '../../types';
+import { buildPortfolioShareUrl, copyTextToClipboard } from '../../utils/urlUtils';
 import { DivisionBadge } from '../common/DivisionBadge';
 
 export const StudentManagerTab: React.FC = () => {
@@ -363,6 +365,23 @@ export const StudentManagerTab: React.FC = () => {
                       >
                         <FileBarChart2 className="w-3.5 h-3.5" />
                         리포트·코멘트
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const url = buildPortfolioShareUrl(student.id);
+                          const ok = await copyTextToClipboard(url);
+                          showToast(
+                            ok
+                              ? `${student.name} 학생의 포트폴리오 공유 링크를 복사했습니다.`
+                              : `공유 링크: ${url}`,
+                            ok ? 'success' : 'info'
+                          );
+                        }}
+                        className="inline-flex items-center gap-1 rounded-xl border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-bold text-sky-700 hover:bg-sky-100"
+                      >
+                        <Share2 className="w-3.5 h-3.5" />
+                        공유 링크
                       </button>
                       <button
                         type="button"

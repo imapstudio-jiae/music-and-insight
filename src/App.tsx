@@ -14,7 +14,9 @@ const AppShell: React.FC = () => {
     students,
     themeMode,
     activeView,
+    activeStudent,
     isLoading,
+    isShareMode,
     modal,
     openPinStudent,
     openPinTeacher,
@@ -28,7 +30,9 @@ const AppShell: React.FC = () => {
       ? students.find((s) => s.id === modal.studentId) ?? null
       : null;
   const isPinModalOpen =
-    modal?.type === 'pin-teacher' || (modal?.type === 'pin-student' && pinStudent !== null);
+    !isShareMode &&
+    (modal?.type === 'pin-teacher' ||
+      (modal?.type === 'pin-student' && pinStudent !== null));
 
   return (
     <div className="app-shell" data-theme={themeMode}>
@@ -43,6 +47,21 @@ const AppShell: React.FC = () => {
             </p>
           </div>
         </div>
+      ) : isShareMode ? (
+        activeStudent ? (
+          <GrowthReportView />
+        ) : (
+          <main className="mx-auto w-full max-w-3xl px-4 py-16 text-center">
+            <div className="rounded-3xl border border-slate-200 bg-white p-8 shadow-sm space-y-2">
+              <h1 className="text-xl font-extrabold text-slate-900">
+                공유된 포트폴리오를 찾을 수 없습니다
+              </h1>
+              <p className="text-sm text-slate-500">
+                링크 주소가 올바른지 확인하거나 담당 강사에게 새 공유 링크를 요청해 주세요.
+              </p>
+            </div>
+          </main>
+        )
       ) : (
         <>
           {activeView === 'landing' && (
@@ -54,31 +73,33 @@ const AppShell: React.FC = () => {
         </>
       )}
 
-      <PinModal
-        isOpen={isPinModalOpen}
-        mode={modal?.type === 'pin-teacher' ? 'teacher' : 'student'}
-        targetName={
-          modal?.type === 'pin-teacher'
-            ? '선생님 관리 모드'
-            : pinStudent?.name ?? ''
-        }
-        targetDivision={
-          modal?.type === 'pin-student' ? pinStudent?.division : undefined
-        }
-        expectedPin={
-          modal?.type === 'pin-teacher'
-            ? TEACHER_PIN
-            : pinStudent?.pin ?? ''
-        }
-        onSuccess={() => {
-          if (modal?.type === 'pin-teacher') {
-            loginAsTeacher();
-          } else if (modal?.type === 'pin-student' && pinStudent) {
-            loginAsStudent(pinStudent.id);
+      {!isShareMode && (
+        <PinModal
+          isOpen={isPinModalOpen}
+          mode={modal?.type === 'pin-teacher' ? 'teacher' : 'student'}
+          targetName={
+            modal?.type === 'pin-teacher'
+              ? '선생님 관리 모드'
+              : pinStudent?.name ?? ''
           }
-        }}
-        onClose={closeModal}
-      />
+          targetDivision={
+            modal?.type === 'pin-student' ? pinStudent?.division : undefined
+          }
+          expectedPin={
+            modal?.type === 'pin-teacher'
+              ? TEACHER_PIN
+              : pinStudent?.pin ?? ''
+          }
+          onSuccess={() => {
+            if (modal?.type === 'pin-teacher') {
+              loginAsTeacher();
+            } else if (modal?.type === 'pin-student' && pinStudent) {
+              loginAsStudent(pinStudent.id);
+            }
+          }}
+          onClose={closeModal}
+        />
+      )}
 
       <ToastContainer />
     </div>

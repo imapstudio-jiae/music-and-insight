@@ -6,6 +6,7 @@ import {
   Home,
   Music2,
   Plus,
+  Share2,
   Sparkles,
   TrendingUp,
 } from 'lucide-react';
@@ -13,7 +14,11 @@ import { useApp } from '../../context/AppContext';
 import type { JournalEntry } from '../../types';
 import { formatKoreanDate } from '../../utils/dateUtils';
 import { computeStudentStats } from '../../utils/statsUtils';
-import { formatMinutesLabel } from '../../utils/urlUtils';
+import {
+  buildPortfolioShareUrl,
+  copyTextToClipboard,
+  formatMinutesLabel,
+} from '../../utils/urlUtils';
 import { DivisionBadge } from '../common/DivisionBadge';
 import { JournalFormModal } from '../journal/JournalFormModal';
 import { JournalDetailModal } from './JournalDetailModal';
@@ -31,6 +36,7 @@ export const StudentDashboard: React.FC = () => {
     openJournalForm,
     closeModal,
     removeJournalEntry,
+    showToast,
   } = useApp();
 
   const studentEntries = useMemo(() => {
@@ -74,6 +80,16 @@ export const StudentDashboard: React.FC = () => {
     });
   };
 
+  const handleCopyShareLink = async () => {
+    const shareUrl = buildPortfolioShareUrl(activeStudent.id);
+    const copied = await copyTextToClipboard(shareUrl);
+    if (copied) {
+      showToast(`${activeStudent.name} 학생의 읽기 전용 포트폴리오 공유 링크가 복사되었습니다.`);
+    } else {
+      showToast(`공유 링크: ${shareUrl}`, 'info');
+    }
+  };
+
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-5 sm:px-6 sm:py-8">
       {/* Greeting & Primary Actions */}
@@ -106,7 +122,16 @@ export const StudentDashboard: React.FC = () => {
             </p>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={handleCopyShareLink}
+              className="theme-control inline-flex items-center justify-center gap-1.5 border border-indigo-200 bg-indigo-50 px-3.5 py-3 sm:py-2.5 text-sm font-bold text-indigo-700 transition hover:bg-indigo-100"
+            >
+              <Share2 className="w-4 h-4" />
+              <span>포트폴리오 공유 링크 복사</span>
+            </button>
+
             <button
               type="button"
               onClick={() => openGrowthReport(activeStudent.id)}

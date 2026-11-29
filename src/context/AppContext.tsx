@@ -44,15 +44,34 @@ interface ToastMessage {
   tone: 'success' | 'error' | 'info';
 }
 
-const INITIAL_NAV: NavSnapshot = {
-  auth: { role: 'guest' },
-  activeView: 'landing',
-  activeStudentId: null,
-  landingFilter: 'all',
-  teacherTab: 'students',
-  questionSection: 'youth_core',
-  modal: null,
-};
+function getSharedStudentIdFromLocation(): string | null {
+  if (typeof window === 'undefined') return null;
+  const raw = new URLSearchParams(window.location.search).get('share');
+  const trimmed = raw?.trim() ?? '';
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+const INITIAL_SHARED_STUDENT_ID = getSharedStudentIdFromLocation();
+
+const INITIAL_NAV: NavSnapshot = INITIAL_SHARED_STUDENT_ID
+  ? {
+      auth: { role: 'guest' },
+      activeView: 'report',
+      activeStudentId: INITIAL_SHARED_STUDENT_ID,
+      landingFilter: 'all',
+      teacherTab: 'students',
+      questionSection: 'youth_core',
+      modal: null,
+    }
+  : {
+      auth: { role: 'guest' },
+      activeView: 'landing',
+      activeStudentId: null,
+      landingFilter: 'all',
+      teacherTab: 'students',
+      questionSection: 'youth_core',
+      modal: null,
+    };
 
 function isNavHistoryState(state: unknown): state is NavHistoryState {
   return Boolean(
@@ -76,6 +95,8 @@ interface AppContextValue {
   comments: TeacherComment[];
   syncStatus: SyncStatus;
   isLoading: boolean;
+  isShareMode: boolean;
+  sharedStudentId: string | null;
   auth: AuthState;
   activeView: ActiveView;
   activeStudentId: string | null;
@@ -132,6 +153,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('local');
   const [isLoading, setIsLoading] = useState(true);
 
+  const sharedStudentId = INITIAL_SHARED_STUDENT_ID;
+  const isShareMode = Boolean(sharedStudentId);
+
   const [nav, setNav] = useState<NavSnapshot>(INITIAL_NAV);
   const navRef = useRef<NavSnapshot>(INITIAL_NAV);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -162,6 +186,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Initialize browser history state & listen for smartphone/browser back (popstate)
   useEffect(() => {
     if (typeof window === 'undefined') return;
+
+    if (isShareMode) {
+      const sharePayload: NavHistoryState = { __miNav: true, ...INITIAL_NAV };
+      window.history.replaceState(sharePayload, '', window.location.href);
+      return;
+    }
 
     const currentState = window.history.state;
     if (isNavHistoryState(currentState)) {
@@ -202,7 +232,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, []);
+  }, [isShareMode]);
 
   const showToast = useCallback((text: string, tone: ToastMessage['tone'] = 'success') => {
     const id = generateId('toast');
@@ -249,51 +279,58 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // --- History-backed Navigation Actions ---
   const setLandingFilter = useCallback(
     (landingFilter: LandingFilter) => {
+      if (isShareMode) return;
       applyNav({ ...navRef.current, landingFilter }, 'push');
     },
-    [applyNav]
+    [applyNav, isShareMode]
   );
 
   const setTeacherTab = useCallback(
     (teacherTab: TeacherTab) => {
+      if (isShareMode) return;
       applyNav({ ...navRef.current, teacherTab, modal: null }, 'push');
     },
-    [applyNav]
+    [applyNav, isShareMode]
   );
 
   const setQuestionSection = useCallback(
     (questionSection: QuestionSection) => {
+      if (isShareMode) return;
       applyNav({ ...navRef.current, questionSection }, 'push');
     },
-    [applyNav]
+    [applyNav, isShareMode]
   );
 
   const openPinStudent = useCallback(
     (studentId: string) => {
+      if (isShareMode) return;
       applyNav(
         { ...navRef.current, modal: { type: 'pin-student', studentId } },
         'push'
       );
     },
-    [applyNav]
+    [applyNav, isShareMode]
   );
 
   const openPinTeacher = useCallback(() => {
+    if (isShareMode) return;
     applyNav({ ...navRef.current, modal: { type: 'pin-teacher' } }, 'push');
-  }, [applyNav]);
+  }, [applyNav, isShareMode]);
 
   const openJournalDetail = useCallback(
     (entryId: string) => {
+      if (isShareMode) return;
       applyNav(
         { ...navRef.current, modal: { type: 'journal-detail', entryId } },
         'push'
       );
     },
-    [applyNav]
+    [applyNav, isShareMode]
   );
 
   const openJournalForm = useCallback(
     ({ studentId, editingEntryId = null, enteredBy, replace = false }: OpenJournalFormOptions) => {
+      if (isShareMode) return;
       applyNav(
         {
           ...navRef.current,
@@ -302,7 +339,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         replace ? 'replace' : 'push'
       );
     },
-    [applyNav]
+    [applyNav, isShareMode]
   );
 
   const closeModal = useCallback(() => {
@@ -319,16 +356,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [applyNav]);
 
   const goBack = useCallback(() => {
+    if (isShareMode) return;
     if (navRef.current.activeView === 'landing' && navRef.current.modal === null) {
       return;
     }
     if (typeof window !== 'undefined') {
       window.history.back();
     }
-  }, []);
+  }, [isShareMode]);
 
   const loginAsStudent = useCallback(
     (studentId: string) => {
+      if (isShareMode) return;
       const hadPinModal = navRef.current.modal?.type === 'pin-student';
       applyNav(
         {
@@ -341,10 +380,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         hadPinModal ? 'replace' : 'push'
       );
     },
-    [applyNav]
+    [applyNav, isShareMode]
   );
 
   const loginAsTeacher = useCallback(() => {
+    if (isShareMode) return;
     const hadPinModal = navRef.current.modal?.type === 'pin-teacher';
     applyNav(
       {
@@ -356,9 +396,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       },
       hadPinModal ? 'replace' : 'push'
     );
-  }, [applyNav]);
+  }, [applyNav, isShareMode]);
 
   const logout = useCallback(() => {
+    if (isShareMode) return;
     applyNav(
       {
         ...navRef.current,
@@ -369,10 +410,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       },
       'push'
     );
-  }, [applyNav]);
+  }, [applyNav, isShareMode]);
 
   const openStudentDashboard = useCallback(
     (studentId: string) => {
+      if (isShareMode) return;
       applyNav(
         {
           ...navRef.current,
@@ -383,11 +425,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         'push'
       );
     },
-    [applyNav]
+    [applyNav, isShareMode]
   );
 
   const openGrowthReport = useCallback(
     (studentId: string) => {
+      if (isShareMode) return;
       applyNav(
         {
           ...navRef.current,
@@ -398,10 +441,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         'push'
       );
     },
-    [applyNav]
+    [applyNav, isShareMode]
   );
 
   const openTeacherDashboard = useCallback(() => {
+    if (isShareMode) return;
     if (navRef.current.auth.role === 'teacher') {
       applyNav(
         {
@@ -413,9 +457,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         'push'
       );
     }
-  }, [applyNav]);
+  }, [applyNav, isShareMode]);
 
   const goLanding = useCallback(() => {
+    if (isShareMode) return;
     applyNav(
       {
         ...navRef.current,
@@ -426,7 +471,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       },
       'push'
     );
-  }, [applyNav]);
+  }, [applyNav, isShareMode]);
 
   // --- Mutations ---
   const addStudent = useCallback(
@@ -548,7 +593,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
         return [...prev, next];
       });
-      showToast('선생님의 성장 코멘트가 저장되었습니다.');
+      showToast('선생님의 총평 코멘트가 저장되었습니다.');
     },
     [comments, showToast]
   );
@@ -560,6 +605,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     comments,
     syncStatus,
     isLoading,
+    isShareMode,
+    sharedStudentId,
     auth: nav.auth,
     activeView: nav.activeView,
     activeStudentId: nav.activeStudentId,

@@ -5,6 +5,7 @@ import {
   Cloud,
   HardDrive,
   Music2,
+  Share2,
   ShieldCheck,
 } from 'lucide-react';
 import { STUDIO_HOME_URL } from '../../constants/defaults';
@@ -20,11 +21,47 @@ export const Header: React.FC<HeaderProps> = ({ onOpenTeacherLogin }) => {
     auth,
     activeView,
     activeStudent,
+    isShareMode,
     syncStatus,
     goBack,
     goLanding,
     openTeacherDashboard,
   } = useApp();
+
+  if (isShareMode) {
+    return (
+      <header className="no-print sticky top-0 z-40 w-full border-b border-[var(--border-color)] bg-white/90 backdrop-blur-md">
+        <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-2 px-4 py-3 sm:px-6">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-primary)] text-[var(--accent-primary-text)] shadow-sm">
+              <Music2 className="w-4 h-4" />
+            </span>
+            <div>
+              <span className="block whitespace-nowrap text-[15px] sm:text-base font-bold tracking-tight text-[var(--text-primary)]">
+                Music &amp; Insight
+              </span>
+              <p className="hidden sm:block whitespace-nowrap text-[11px] font-medium text-[var(--text-muted)]">
+                I-M-A-P 스튜디오 · 개인 성장 포트폴리오
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50 px-2.5 sm:px-3 py-1 text-xs font-semibold text-indigo-700 whitespace-nowrap">
+              <Share2 className="w-3.5 h-3.5" />
+              읽기 전용 공유
+            </span>
+            <a
+              href={STUDIO_HOME_URL}
+              className="hidden sm:inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 whitespace-nowrap"
+            >
+              I-M-A-P 스튜디오
+            </a>
+          </div>
+        </div>
+      </header>
+    );
+  }
 
   const syncBadge =
     syncStatus === 'supabase' ? (

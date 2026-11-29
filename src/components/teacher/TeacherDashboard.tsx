@@ -3,18 +3,20 @@ import {
   BookOpen,
   FileBarChart2,
   HelpCircle,
+  Share2,
   ShieldCheck,
   Users,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import type { TeacherTab } from '../../types';
+import { buildPortfolioShareUrl, copyTextToClipboard } from '../../utils/urlUtils';
 import { DivisionBadge } from '../common/DivisionBadge';
 import { AllJournalsTab } from './AllJournalsTab';
 import { QuestionEditorTab } from './QuestionEditorTab';
 import { StudentManagerTab } from './StudentManagerTab';
 
 export const TeacherDashboard: React.FC = () => {
-  const { students, entries, teacherTab, setTeacherTab, openGrowthReport } = useApp();
+  const { students, entries, teacherTab, setTeacherTab, openGrowthReport, showToast } = useApp();
 
   const tabs: { id: TeacherTab; label: string; icon: React.ReactNode }[] = [
     { id: 'students', label: '수강생 관리', icon: <Users className="w-4 h-4" /> },
@@ -93,11 +95,9 @@ export const TeacherDashboard: React.FC = () => {
               {students.map((s) => {
                 const count = entries.filter((e) => e.studentId === s.id).length;
                 return (
-                  <button
+                  <div
                     key={s.id}
-                    type="button"
-                    onClick={() => openGrowthReport(s.id)}
-                    className="flex items-center justify-between rounded-2xl border border-slate-200 bg-slate-50/70 p-4 text-left transition hover:border-slate-900 hover:bg-white hover:shadow-sm"
+                    className="flex flex-col justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 transition hover:border-slate-900 hover:bg-white hover:shadow-sm"
                   >
                     <div>
                       <div className="flex items-center gap-2">
@@ -106,11 +106,34 @@ export const TeacherDashboard: React.FC = () => {
                       </div>
                       <p className="mt-1 text-sm text-slate-500">누적 {count}건 기록</p>
                     </div>
-                    <span className="inline-flex items-center gap-1 rounded-xl bg-indigo-50 px-3 py-2 text-xs sm:text-sm font-bold text-indigo-700">
-                      <FileBarChart2 className="w-4 h-4" />
-                      열기
-                    </span>
-                  </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => openGrowthReport(s.id)}
+                        className="flex-1 inline-flex items-center justify-center gap-1 rounded-xl bg-indigo-50 px-3 py-2 text-xs sm:text-sm font-bold text-indigo-700 hover:bg-indigo-100"
+                      >
+                        <FileBarChart2 className="w-4 h-4" />
+                        리포트 열기
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const url = buildPortfolioShareUrl(s.id);
+                          const ok = await copyTextToClipboard(url);
+                          showToast(
+                            ok
+                              ? `${s.name} 학생의 포트폴리오 공유 링크를 복사했습니다.`
+                              : `공유 링크: ${url}`,
+                            ok ? 'success' : 'info'
+                          );
+                        }}
+                        className="inline-flex items-center justify-center gap-1 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs sm:text-sm font-bold text-sky-700 hover:bg-sky-100"
+                      >
+                        <Share2 className="w-4 h-4" />
+                        공유 링크 복사
+                      </button>
+                    </div>
+                  </div>
                 );
               })}
             </div>
