@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   Award,
   BookOpen,
+  Camera,
   CheckSquare,
   MessageSquareHeart,
   Printer,
@@ -30,6 +31,14 @@ interface InsightQuoteItem {
   answer: string;
 }
 
+interface ReportPhotoItem {
+  id: string;
+  url: string;
+  name?: string;
+  date: string;
+  piece: string;
+}
+
 export const GrowthReportView: React.FC = () => {
   const {
     auth,
@@ -43,6 +52,7 @@ export const GrowthReportView: React.FC = () => {
   const [period, setPeriod] = useState<ReportPeriod>('all');
   const [year, setYear] = useState<number>(currentYear);
   const [excludedQuoteIds, setExcludedQuoteIds] = useState<Set<string>>(new Set());
+  const [excludedPhotoIds, setExcludedPhotoIds] = useState<Set<string>>(new Set());
   const [commentDraft, setCommentDraft] = useState('');
   const [savingComment, setSavingComment] = useState(false);
 
@@ -89,6 +99,24 @@ export const GrowthReportView: React.FC = () => {
     return list;
   }, [filteredEntries]);
 
+  const reportPhotos: ReportPhotoItem[] = useMemo(() => {
+    const list: ReportPhotoItem[] = [];
+    for (const entry of filteredEntries) {
+      for (const ph of entry.photos) {
+        if (ph.url) {
+          list.push({
+            id: `${entry.id}-${ph.id}`,
+            url: ph.url,
+            name: ph.name,
+            date: entry.date,
+            piece: entry.practicePiece || '연습 기록',
+          });
+        }
+      }
+    }
+    return list;
+  }, [filteredEntries]);
+
   const existingComment = useMemo(() => {
     if (!activeStudent) return '';
     return (
@@ -117,6 +145,15 @@ export const GrowthReportView: React.FC = () => {
     });
   };
 
+  const togglePhotoInclusion = (id: string) => {
+    setExcludedPhotoIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
   const handleSaveComment = async () => {
     setSavingComment(true);
     try {
@@ -136,6 +173,8 @@ export const GrowthReportView: React.FC = () => {
   ];
 
   const includedQuotes = insightQuotes.filter((q) => !excludedQuoteIds.has(q.id));
+  const includedPhotos = reportPhotos.filter((p) => !excludedPhotoIds.has(p.id));
+  const hasComment = existingComment.trim().length > 0;
 
   return (
     <main className="mx-auto w-full max-w-5xl px-4 py-5 sm:px-6 sm:py-8">
@@ -189,13 +228,15 @@ export const GrowthReportView: React.FC = () => {
       {/* A4 Printable Sheet */}
       <article className="print-sheet mx-auto w-full rounded-3xl border border-slate-200 bg-white p-5 sm:p-10 shadow-md">
         {/* Report Header */}
-        <header className="border-b-2 border-slate-900 pb-5 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
-          <div>
+        <header className="print-header-row border-b-2 border-slate-900 pb-5 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+          <div className="min-w-0">
             <p className="text-xs font-bold uppercase tracking-widest text-slate-500">
               I-M-A-P STUDIO · MUSIC &amp; INSIGHT
             </p>
-            <h1 className="mt-1 text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
-              {activeStudent.name} · 성장 리포트 &amp; 프로그램 노트
+            <h1 className="mt-1 break-keep text-xl sm:text-3xl font-extrabold tracking-tight leading-snug text-slate-900">
+              <span>{activeStudent.name} · </span>
+              <span className="whitespace-nowrap">성장 리포트</span> &amp;{' '}
+              <span className="whitespace-nowrap">프로그램 노트</span>
             </h1>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <DivisionBadge division={activeStudent.division} size="md" />
@@ -205,16 +246,16 @@ export const GrowthReportView: React.FC = () => {
             </div>
           </div>
 
-          <div className="text-left sm:text-right text-sm text-slate-500">
+          <div className="text-left sm:text-right text-sm text-slate-500 shrink-0">
             <p className="font-semibold text-slate-700">사유와 표현의 시간 아카이브</p>
             <p className="mt-0.5">발행일 · {formatKoreanDate(getTodayLocalISO())}</p>
           </div>
         </header>
 
         {/* Summary Metrics & Trend Chart */}
-        <section className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-12 print-avoid-break">
-          <div className="md:col-span-5 grid grid-cols-2 gap-3">
-            <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+        <section className="mt-6 print-section-gap print-grid-12 grid grid-cols-1 gap-4 md:grid-cols-12 print-avoid-break">
+          <div className="md:col-span-5 print-col-5 grid grid-cols-2 gap-3">
+            <div className="print-compact-card rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
               <p className="text-xs sm:text-sm font-bold text-slate-500">총 연습 기록</p>
               <p className="mt-1 text-2xl font-extrabold text-slate-900">
                 {stats.totalEntries}회
@@ -224,7 +265,7 @@ export const GrowthReportView: React.FC = () => {
               </p>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+            <div className="print-compact-card rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
               <p className="text-xs sm:text-sm font-bold text-slate-500">평균 스스로 점수</p>
               <p className="mt-1 text-2xl font-extrabold text-slate-900">
                 {stats.averageScore > 0 ? `${stats.averageScore}점` : '-'}
@@ -234,10 +275,10 @@ export const GrowthReportView: React.FC = () => {
               </p>
             </div>
 
-            <div className="col-span-2 rounded-2xl border border-slate-200 bg-white p-4">
+            <div className="print-compact-card col-span-2 rounded-2xl border border-slate-200 bg-white p-4">
               <div className="flex items-center justify-between text-xs sm:text-sm font-semibold text-slate-700">
-                <span>🏠 집 {stats.homeCount}회 ({stats.homePct}%)</span>
-                <span>🎵 스튜디오 {stats.studioCount}회 ({stats.studioPct}%)</span>
+                <span>집 {stats.homeCount}회 ({stats.homePct}%)</span>
+                <span>스튜디오 {stats.studioCount}회 ({stats.studioPct}%)</span>
               </div>
               <div className="mt-2 flex h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
                 {stats.totalEntries > 0 && (
@@ -250,7 +291,7 @@ export const GrowthReportView: React.FC = () => {
             </div>
           </div>
 
-          <div className="md:col-span-7 rounded-2xl border border-slate-200 bg-white p-4">
+          <div className="md:col-span-7 print-col-7 print-compact-card rounded-2xl border border-slate-200 bg-white p-4">
             <div className="flex items-center justify-between mb-1">
               <span className="text-sm font-bold text-slate-700">자기 평가 점수 변화 추이</span>
               {stats.scorePoints.length >= 2 && (
@@ -263,14 +304,14 @@ export const GrowthReportView: React.FC = () => {
               points={stats.scorePoints}
               averageScore={stats.averageScore}
               themeColor={chartColor}
-              height={110}
+              height={102}
             />
           </div>
         </section>
 
         {/* Major Practice Repertoire & Tags */}
-        <section className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2 print-avoid-break">
-          <div className="rounded-2xl border border-slate-200 bg-white p-4">
+        <section className="mt-6 print-section-gap print-grid-2 grid grid-cols-1 gap-4 md:grid-cols-2 print-avoid-break">
+          <div className="print-compact-card rounded-2xl border border-slate-200 bg-white p-4">
             <h2 className="flex items-center gap-1.5 text-base font-extrabold text-slate-900">
               <BookOpen className="w-4 h-4 text-indigo-500" />
               주요 연습 곡목 &amp; 최근 교재 진도
@@ -294,7 +335,7 @@ export const GrowthReportView: React.FC = () => {
             </ul>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
+          <div className="print-compact-card rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
             <h2 className="flex items-center gap-1.5 text-base font-extrabold text-slate-900">
               <Award className="w-4 h-4 text-emerald-500" />
               핵심 연습 포인트 &amp; 정서 키워드
@@ -337,7 +378,7 @@ export const GrowthReportView: React.FC = () => {
         </section>
 
         {/* Insight Quotes — Program Note Collection */}
-        <section className="mt-6">
+        <section className="mt-6 print-section-gap">
           <div className="flex items-center justify-between gap-2 mb-3">
             <div>
               <h2 className="flex items-center gap-1.5 text-base sm:text-lg font-extrabold text-slate-900">
@@ -364,7 +405,7 @@ export const GrowthReportView: React.FC = () => {
                 return (
                   <div
                     key={item.id}
-                    className={`print-avoid-break rounded-2xl border p-4 transition ${
+                    className={`print-avoid-break print-compact-card rounded-2xl border p-4 transition ${
                       isIncluded
                         ? 'border-slate-200 bg-slate-50/50'
                         : 'no-print border-dashed border-slate-200 bg-white opacity-45'
@@ -405,51 +446,119 @@ export const GrowthReportView: React.FC = () => {
           )}
         </section>
 
-        {/* Teacher's Growth Comment Dedicated Box */}
-        <section className="mt-7 print-avoid-break rounded-2xl border-2 border-slate-900 bg-slate-50/60 p-5">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="flex items-center gap-2 text-base sm:text-lg font-extrabold text-slate-900">
-              <MessageSquareHeart className="w-5 h-5 text-indigo-600" />
-              선생님의 성장 코멘트
-            </h2>
-            <span className="text-xs sm:text-sm font-semibold text-slate-500">
-              I-M-A-P 스튜디오 지도 강사
-            </span>
-          </div>
+        {/* Uploaded Journal Photos */}
+        {reportPhotos.length > 0 && (
+          <section className={`mt-6 print-section-gap ${includedPhotos.length === 0 ? 'no-print' : ''}`}>
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <div>
+                <h2 className="flex items-center gap-1.5 text-base sm:text-lg font-extrabold text-slate-900">
+                  <Camera className="w-4 h-4 text-emerald-600" />
+                  연습 기록 사진 모음
+                </h2>
+                <p className="no-print text-sm text-slate-500 mt-0.5">
+                  체크박스로 인쇄물·PDF에 함께 포함할 사진을 선택할 수 있습니다.
+                </p>
+              </div>
+              <span className="no-print text-sm font-semibold text-slate-500 shrink-0">
+                {includedPhotos.length} / {reportPhotos.length}장 선택됨
+              </span>
+            </div>
 
-          {isTeacher ? (
-            <div className="mt-3 space-y-2.5">
-              <textarea
-                rows={4}
-                value={commentDraft}
-                onChange={(e) => setCommentDraft(e.target.value)}
-                placeholder="수강생의 누적 또는 분기 성장을 격려하는 선생님 한 줄/문단 코멘트를 작성해 주세요."
-                className="no-print w-full rounded-xl border border-slate-300 bg-white p-3.5 text-[15px] sm:text-base leading-relaxed text-slate-800 focus:border-slate-900 focus:outline-none"
-              />
-              {/* Printed version of teacher's comment */}
-              <div className="hidden print-only text-sm leading-relaxed text-slate-800 whitespace-pre-wrap">
-                {commentDraft.trim() || '작성된 코멘트가 없습니다.'}
-              </div>
-              <div className="no-print flex items-center justify-end">
-                <button
-                  type="button"
-                  disabled={savingComment}
-                  onClick={handleSaveComment}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-bold text-white hover:bg-slate-800 disabled:opacity-60 transition"
-                >
-                  <Save className="w-4 h-4" />
-                  <span>{savingComment ? '저장 중...' : '코멘트 저장'}</span>
-                </button>
-              </div>
+            <div className="print-grid-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {reportPhotos.map((ph) => {
+                const isIncluded = !excludedPhotoIds.has(ph.id);
+                return (
+                  <figure
+                    key={ph.id}
+                    className={`print-avoid-break rounded-2xl border p-3 transition ${
+                      isIncluded
+                        ? 'border-slate-200 bg-white'
+                        : 'no-print border-dashed border-slate-200 bg-white opacity-45'
+                    }`}
+                  >
+                    <div className="overflow-hidden rounded-xl border border-slate-100 bg-slate-50">
+                      <img
+                        src={ph.url}
+                        alt={ph.name ?? `${ph.piece} 연습 사진`}
+                        loading="eager"
+                        className="h-44 print:h-40 w-full object-contain"
+                      />
+                    </div>
+                    <figcaption className="mt-2 flex items-center justify-between gap-2">
+                      <div className="min-w-0 text-xs sm:text-sm text-slate-600">
+                        <span className="font-semibold text-slate-800">{formatKoreanDate(ph.date)}</span>
+                        <span className="mx-1.5">·</span>
+                        <span className="truncate">{ph.piece}</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => togglePhotoInclusion(ph.id)}
+                        className="no-print shrink-0 text-slate-500 hover:text-slate-900 p-1"
+                        title={isIncluded ? '인쇄에서 제외' : '인쇄에 포함'}
+                      >
+                        {isIncluded ? (
+                          <CheckSquare className="w-5 h-5 text-emerald-600" />
+                        ) : (
+                          <Square className="w-5 h-5" />
+                        )}
+                      </button>
+                    </figcaption>
+                  </figure>
+                );
+              })}
             </div>
-          ) : (
-            <div className="mt-3 rounded-xl bg-white border border-slate-200 p-4 text-[15px] sm:text-base leading-relaxed text-slate-800 whitespace-pre-wrap">
-              {existingComment.trim()
-                ? existingComment
-                : '아직 선생님의 성장 코멘트가 등록되지 않았습니다. 선생님 관리 모드에서 코멘트를 작성하면 이곳에 표시됩니다.'}
+          </section>
+        )}
+
+        {/* Teacher's Growth Comment Dedicated Box */}
+        {(isTeacher || hasComment) ? (
+          <section className="mt-6 print-section-gap print-avoid-break print-compact-card rounded-2xl border-2 border-slate-900 bg-slate-50/60 p-5">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 text-base sm:text-lg font-extrabold text-slate-900">
+                <MessageSquareHeart className="w-5 h-5 text-indigo-600" />
+                선생님의 성장 코멘트
+              </h2>
+              <span className="text-xs sm:text-sm font-semibold text-slate-500">
+                I-M-A-P 스튜디오 지도 강사
+              </span>
             </div>
-          )}
-        </section>
+
+            {isTeacher ? (
+              <div className="mt-3 space-y-2.5">
+                <textarea
+                  rows={4}
+                  value={commentDraft}
+                  onChange={(e) => setCommentDraft(e.target.value)}
+                  placeholder="수강생의 누적 또는 분기 성장을 격려하는 선생님 한 줄/문단 코멘트를 작성해 주세요."
+                  className="no-print w-full rounded-xl border border-slate-300 bg-white p-3.5 text-[15px] sm:text-base leading-relaxed text-slate-800 focus:border-slate-900 focus:outline-none"
+                />
+                {/* Printed version of teacher's comment */}
+                <div className="hidden print-only text-sm leading-relaxed text-slate-800 whitespace-pre-wrap">
+                  {commentDraft.trim() || '작성된 코멘트가 없습니다.'}
+                </div>
+                <div className="no-print flex items-center justify-end">
+                  <button
+                    type="button"
+                    disabled={savingComment}
+                    onClick={handleSaveComment}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-bold text-white hover:bg-slate-800 disabled:opacity-60 transition"
+                  >
+                    <Save className="w-4 h-4" />
+                    <span>{savingComment ? '저장 중...' : '코멘트 저장'}</span>
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="mt-3 rounded-xl bg-white border border-slate-200 p-4 text-[15px] sm:text-base leading-relaxed text-slate-800 whitespace-pre-wrap">
+                {existingComment}
+              </div>
+            )}
+          </section>
+        ) : (
+          <section className="no-print mt-6 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 text-sm text-slate-500">
+            등록된 선생님 성장 코멘트가 아직 없습니다.
+          </section>
+        )}
       </article>
     </main>
   );

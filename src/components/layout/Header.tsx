@@ -6,7 +6,6 @@ import {
   HardDrive,
   Music2,
   ShieldCheck,
-  Sparkles,
 } from 'lucide-react';
 import { STUDIO_HOME_URL } from '../../constants/defaults';
 import { useApp } from '../../context/AppContext';
@@ -55,7 +54,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenTeacherLogin }) => {
             <button
               type="button"
               onClick={goBack}
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-700 transition hover:bg-slate-100 hover:text-slate-900 active:scale-95"
+              className="inline-flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-700 transition hover:bg-slate-100 hover:text-slate-900 active:scale-95"
               aria-label="뒤로 가기"
               title="뒤로 가기"
             >
@@ -64,30 +63,27 @@ export const Header: React.FC<HeaderProps> = ({ onOpenTeacherLogin }) => {
           ) : (
             <a
               href={STUDIO_HOME_URL}
-              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-2 text-xs sm:text-sm font-semibold text-slate-700 transition hover:bg-slate-100 hover:text-slate-900 shrink-0"
+              className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-slate-700 transition hover:bg-slate-100 hover:text-slate-900 shrink-0 whitespace-nowrap"
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
+              <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
               <span className="hidden sm:inline">I-M-A-P 스튜디오 홈</span>
-              <span className="sm:hidden">스튜디오 홈</span>
+              <span className="sm:hidden">홈</span>
             </a>
           )}
 
           <button
             type="button"
             onClick={goLanding}
-            className="flex items-center gap-2.5 text-left min-w-0 group"
+            className="flex items-center gap-2 text-left shrink-0 group"
           >
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-primary)] text-[var(--accent-primary-text)] shadow-sm transition group-hover:scale-105">
+            <span className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-primary)] text-[var(--accent-primary-text)] shadow-sm transition group-hover:scale-105">
               <Music2 className="w-4 h-4" />
             </span>
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <span className="truncate text-[15px] sm:text-base font-bold tracking-tight text-[var(--text-primary)]">
-                  Music &amp; Insight
-                </span>
-                <Sparkles className="hidden sm:inline w-3.5 h-3.5 text-[var(--accent-secondary)] shrink-0" />
-              </div>
-              <p className="hidden sm:block truncate text-[11px] font-medium text-[var(--text-muted)]">
+            <div>
+              <span className="block whitespace-nowrap text-[15px] sm:text-base font-bold tracking-tight text-[var(--text-primary)]">
+                Music &amp; Insight
+              </span>
+              <p className="hidden sm:block whitespace-nowrap text-[11px] font-medium text-[var(--text-muted)]">
                 사유와 표현의 시간 · I-M-A-P 스튜디오
               </p>
             </div>
@@ -95,15 +91,17 @@ export const Header: React.FC<HeaderProps> = ({ onOpenTeacherLogin }) => {
         </div>
 
         {/* Right: Sync Badge + Active Context + Teacher Mode */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {syncBadge}
 
           {auth.role === 'student' && activeStudent && (
-            <div className="flex items-center gap-1.5 rounded-full border border-[var(--border-color)] bg-[var(--bg-subtle)] px-3 py-1.5">
-              <span className="text-xs sm:text-sm font-bold text-[var(--text-primary)]">
+            <div className="flex items-center gap-1.5 rounded-full border border-[var(--border-color)] bg-[var(--bg-subtle)] px-2.5 sm:px-3 py-1 sm:py-1.5">
+              <span className="whitespace-nowrap text-xs sm:text-sm font-bold text-[var(--text-primary)]">
                 {activeStudent.name}
               </span>
-              <DivisionBadge division={activeStudent.division} />
+              <span className="hidden sm:inline-flex">
+                <DivisionBadge division={activeStudent.division} />
+              </span>
             </div>
           )}
 
@@ -111,22 +109,22 @@ export const Header: React.FC<HeaderProps> = ({ onOpenTeacherLogin }) => {
             <button
               type="button"
               onClick={openTeacherDashboard}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs sm:text-sm font-semibold transition ${
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 sm:px-3.5 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold whitespace-nowrap transition ${
                 activeView === 'teacher'
                   ? 'bg-slate-900 text-white shadow-sm'
                   : 'bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100'
               }`}
             >
-              <ShieldCheck className="w-3.5 h-3.5" />
+              <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
               <span>선생님 관리</span>
             </button>
           ) : (
             <button
               type="button"
               onClick={onOpenTeacherLogin}
-              className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3 sm:px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-800 shadow-xs transition hover:bg-slate-900 hover:text-white hover:border-slate-900"
+              className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white px-2.5 sm:px-3.5 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold text-slate-800 shadow-xs whitespace-nowrap transition hover:bg-slate-900 hover:text-white hover:border-slate-900"
             >
-              <ShieldCheck className="w-3.5 h-3.5" />
+              <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
               <span className="hidden sm:inline">선생님 관리 모드</span>
               <span className="sm:hidden">선생님</span>
             </button>

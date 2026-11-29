@@ -25,7 +25,7 @@ export const StudentManagerTab: React.FC = () => {
 
   const [name, setName] = useState('');
   const [division, setDivision] = useState<Division>('elementary');
-  const [pin, setPin] = useState('1234');
+  const [pin, setPin] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const [editingStudent, setEditingStudent] = useState<Student | null>(null);
@@ -47,7 +47,7 @@ export const StudentManagerTab: React.FC = () => {
       await addStudent({ name: name.trim(), division, pin });
       setName('');
       setDivision('elementary');
-      setPin('1234');
+      setPin('');
     } catch (err) {
       const msg = err instanceof Error ? err.message : '등록 중 오류가 발생했습니다.';
       showToast(msg, 'error');
@@ -113,7 +113,7 @@ export const StudentManagerTab: React.FC = () => {
               maxLength={4}
               value={pin}
               onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-              placeholder="1234"
+              placeholder="숫자 4자리"
               className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-mono focus:border-slate-900 focus:outline-none"
             />
           </div>

@@ -321,7 +321,7 @@ export const JournalFormModal: React.FC<JournalFormModalProps> = ({
                     }`}
                   >
                     <Home className="w-4 h-4" />
-                    <span>🏠 집에서 연습</span>
+                    <span>집에서 연습</span>
                   </button>
                   <button
                     type="button"
@@ -333,7 +333,7 @@ export const JournalFormModal: React.FC<JournalFormModalProps> = ({
                     }`}
                   >
                     <Music2 className="w-4 h-4" />
-                    <span>🎵 스튜디오 레슨</span>
+                    <span>스튜디오 레슨</span>
                   </button>
                 </div>
               </div>

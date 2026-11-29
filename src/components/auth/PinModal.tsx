@@ -157,7 +157,9 @@ export const PinModal: React.FC<PinModalProps> = ({
           <p className="mt-3 text-center text-xs font-semibold text-rose-500">{error}</p>
         ) : (
           <p className="mt-3 text-center text-xs text-slate-400">
-            {mode === 'teacher' ? '초기 선생님 PIN: 0000' : '테스트 샘플 수강생 PIN: 1234'}
+            {mode === 'teacher'
+              ? '관리자 4자리 PIN을 입력해 주세요.'
+              : '지정된 4자리 PIN을 입력해 주세요.'}
           </p>
         )}
 

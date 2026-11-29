@@ -121,12 +121,12 @@ export const JournalTimeline: React.FC<JournalTimelineProps> = ({
                       {entry.location === 'studio' ? (
                         <>
                           <Music2 className="w-3.5 h-3.5" />
-                          <span>🎵 스튜디오 레슨</span>
+                          <span>스튜디오 레슨</span>
                         </>
                       ) : (
                         <>
                           <Home className="w-3.5 h-3.5" />
-                          <span>🏠 집에서 연습</span>
+                          <span>집에서 연습</span>
                         </>
                       )}
                     </span>
