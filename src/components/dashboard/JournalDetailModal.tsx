@@ -2,7 +2,9 @@ import React, { useState } from 'react';
 import {
   BookOpen,
   Calendar,
+  Clock,
   Edit3,
+  ExternalLink,
   Home,
   Music2,
   Sparkles,
@@ -12,6 +14,7 @@ import {
 import { QUESTION_SECTION_LABELS } from '../../constants/defaults';
 import type { JournalEntry } from '../../types';
 import { formatKoreanDate } from '../../utils/dateUtils';
+import { normalizeSafeExternalUrl } from '../../utils/urlUtils';
 
 interface JournalDetailModalProps {
   entry: JournalEntry | null;
@@ -43,6 +46,8 @@ export const JournalDetailModal: React.FC<JournalDetailModalProps> = ({
   };
 
   const filledInsights = entry.insightAnswers.filter((a) => a.answer.trim().length > 0);
+  const safeMediaUrl = normalizeSafeExternalUrl(entry.mediaUrl);
+  const hasMinutes = typeof entry.practiceMinutes === 'number' && entry.practiceMinutes > 0;
 
   return (
     <>
@@ -84,10 +89,20 @@ export const JournalDetailModal: React.FC<JournalDetailModalProps> = ({
                 <span className="rounded-full bg-slate-900 px-3 py-0.5 text-xs font-extrabold text-white">
                   스스로 점수 {entry.selfScore} / 10점
                 </span>
+                {hasMinutes && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+                    <Clock className="w-3 h-3" />
+                    {entry.practiceMinutes}분 연습
+                  </span>
+                )}
               </div>
 
               <h3 className="mt-2 text-xl font-extrabold text-slate-900">
-                {entry.practicePiece || '자유 연습 기록'}
+                {entry.songTitle?.trim()
+                  ? entry.practicePiece
+                    ? `${entry.songTitle} · ${entry.practicePiece}`
+                    : entry.songTitle
+                  : entry.practicePiece || '자유 연습 기록'}
               </h3>
               {entry.textbookProgress && (
                 <p className="mt-1 inline-flex items-center gap-1.5 text-xs font-medium text-slate-500">
@@ -184,6 +199,24 @@ export const JournalDetailModal: React.FC<JournalDetailModalProps> = ({
                   <p className="text-xs sm:text-sm font-bold text-slate-500">나에게 주는 칭찬 / 다음 다짐</p>
                   <p className="mt-1 text-[15px] sm:text-base font-medium leading-relaxed text-slate-800">{entry.closingNote}</p>
                 </div>
+              )}
+
+              {safeMediaUrl && (
+                <a
+                  href={safeMediaUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-between gap-3 rounded-2xl border border-sky-200 bg-sky-50/70 p-4 text-sky-900 transition hover:bg-sky-100"
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs sm:text-sm font-bold text-sky-700">연주 영상 링크</p>
+                    <p className="mt-0.5 truncate text-sm font-medium text-sky-900">{safeMediaUrl}</p>
+                  </div>
+                  <span className="inline-flex items-center gap-1 rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-sky-700 border border-sky-200 shrink-0">
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    바로 보기
+                  </span>
+                </a>
               )}
 
               {entry.photos.length > 0 && (

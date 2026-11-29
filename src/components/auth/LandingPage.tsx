@@ -148,11 +148,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onSelectStudent }) => 
                           {student.name.slice(0, 1)}
                         </div>
                         <div>
-                          <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-1.5">
                             <span className="text-lg font-bold text-slate-900">
                               {student.name}
                             </span>
                             <DivisionBadge division={student.division} />
+                            {student.instrument && (
+                              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">
+                                {student.instrument}
+                              </span>
+                            )}
                           </div>
                           <p className="mt-0.5 text-sm font-medium text-slate-500">
                             누적 {studentEntries.length}회 기록
@@ -175,7 +180,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onSelectStudent }) => 
                           </div>
                           <p className="flex items-center gap-1.5 font-semibold text-slate-800 truncate">
                             <Music className="w-4 h-4 text-slate-400 shrink-0" />
-                            <span className="truncate">{latest.practicePiece || '연습 기록'}</span>
+                            <span className="truncate">
+                              {latest.songTitle?.trim() || latest.practicePiece || '연습 기록'}
+                            </span>
                           </p>
                           {latest.textbookProgress && (
                             <p className="flex items-center gap-1.5 text-slate-500 truncate">

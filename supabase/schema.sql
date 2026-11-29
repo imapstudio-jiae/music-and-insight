@@ -7,8 +7,15 @@ CREATE TABLE IF NOT EXISTS public.students (
   name TEXT NOT NULL,
   division TEXT NOT NULL CHECK (division IN ('elementary', 'middle', 'adult')),
   pin TEXT NOT NULL DEFAULT '1234',
+  instrument TEXT,
+  teacher TEXT DEFAULT '김지애',
+  bio TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE public.students ADD COLUMN IF NOT EXISTS instrument TEXT;
+ALTER TABLE public.students ADD COLUMN IF NOT EXISTS teacher TEXT DEFAULT '김지애';
+ALTER TABLE public.students ADD COLUMN IF NOT EXISTS bio TEXT;
 
 -- 2. 연습 & 사유 일지 테이블
 CREATE TABLE IF NOT EXISTS public.journal_entries (
@@ -17,7 +24,10 @@ CREATE TABLE IF NOT EXISTS public.journal_entries (
   date TEXT NOT NULL,
   location TEXT NOT NULL CHECK (location IN ('home', 'studio')),
   textbook_progress TEXT NOT NULL DEFAULT '',
+  song_title TEXT,
   practice_piece TEXT NOT NULL DEFAULT '',
+  practice_minutes INTEGER,
+  media_url TEXT,
   practice_points JSONB NOT NULL DEFAULT '[]'::jsonb,
   good_point TEXT NOT NULL DEFAULT '',
   improve_point TEXT NOT NULL DEFAULT '',
@@ -31,8 +41,15 @@ CREATE TABLE IF NOT EXISTS public.journal_entries (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+ALTER TABLE public.journal_entries ADD COLUMN IF NOT EXISTS practice_minutes INTEGER;
+ALTER TABLE public.journal_entries ADD COLUMN IF NOT EXISTS song_title TEXT;
+ALTER TABLE public.journal_entries ADD COLUMN IF NOT EXISTS media_url TEXT;
+
 CREATE INDEX IF NOT EXISTS idx_journal_entries_student_date
   ON public.journal_entries (student_id, date DESC);
+
+CREATE INDEX IF NOT EXISTS idx_journal_entries_student_song
+  ON public.journal_entries (student_id, song_title);
 
 -- 3. 대상별 Insight 질문 문항 테이블 (선생님 관리 모드에서 편집 가능)
 CREATE TABLE IF NOT EXISTS public.insight_questions (

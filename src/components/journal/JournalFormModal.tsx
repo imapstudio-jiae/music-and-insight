@@ -2,9 +2,13 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   Camera,
   Check,
+  Clock,
   Home,
+  Link2,
+  Music,
   Music2,
   Plus,
+  RotateCcw,
   Sparkles,
   Trash2,
   X,
@@ -24,6 +28,7 @@ import type {
   Student,
 } from '../../types';
 import { getTodayLocalISO } from '../../utils/dateUtils';
+import { normalizeSafeExternalUrl } from '../../utils/urlUtils';
 import { DivisionBadge } from '../common/DivisionBadge';
 
 interface JournalFormModalProps {
@@ -34,6 +39,51 @@ interface JournalFormModalProps {
   onClose: () => void;
 }
 
+interface JournalDraftPayload {
+  date: string;
+  location: PracticeLocation;
+  textbookProgress: string;
+  songTitle: string;
+  practicePiece: string;
+  practiceMinutes: string;
+  mediaUrl: string;
+  practicePoints: string[];
+  goodPoint: string;
+  improvePoint: string;
+  selfScore: number;
+  answersMap: Record<string, string>;
+  moodTags: string[];
+  closingNote: string;
+  savedAt: string;
+}
+
+function getDraftKey(studentId: string): string {
+  return `imap_mi_journal_draft_v1_${studentId}`;
+}
+
+function hasMeaningfulDraft(d: JournalDraftPayload): boolean {
+  const hasAnswer = Object.values(d.answersMap).some((v) => v.trim().length > 0);
+  return Boolean(
+    d.textbookProgress.trim() ||
+      d.songTitle.trim() ||
+      d.practicePiece.trim() ||
+      d.practiceMinutes.trim() ||
+      d.mediaUrl.trim() ||
+      d.practicePoints.length > 0 ||
+      d.goodPoint.trim() ||
+      d.improvePoint.trim() ||
+      hasAnswer ||
+      d.moodTags.length > 0 ||
+      d.closingNote.trim()
+  );
+}
+
+function formatSavedTime(iso: string): string {
+  const dt = new Date(iso);
+  if (Number.isNaN(dt.getTime())) return '';
+  return `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
+}
+
 export const JournalFormModal: React.FC<JournalFormModalProps> = ({
   isOpen,
   student,
@@ -41,7 +91,7 @@ export const JournalFormModal: React.FC<JournalFormModalProps> = ({
   enteredBy,
   onClose,
 }) => {
-  const { questions, addJournalEntry, editJournalEntry, showToast } = useApp();
+  const { entries, questions, addJournalEntry, editJournalEntry, showToast } = useApp();
 
   const isAdult = student.division === 'adult';
   const targetGroup = isAdult ? 'adult' : 'youth';
@@ -51,7 +101,10 @@ export const JournalFormModal: React.FC<JournalFormModalProps> = ({
     enteredBy === 'teacher' ? 'studio' : 'home'
   );
   const [textbookProgress, setTextbookProgress] = useState('');
+  const [songTitle, setSongTitle] = useState('');
   const [practicePiece, setPracticePiece] = useState('');
+  const [practiceMinutes, setPracticeMinutes] = useState('');
+  const [mediaUrl, setMediaUrl] = useState('');
 
   // Block 1
   const [practicePoints, setPracticePoints] = useState<string[]>([]);
@@ -69,6 +122,18 @@ export const JournalFormModal: React.FC<JournalFormModalProps> = ({
   const [photos, setPhotos] = useState<JournalPhoto[]>([]);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [restoredAt, setRestoredAt] = useState<string | null>(null);
+  const [hydrated, setHydrated] = useState(false);
+
+  const previousSongs = useMemo(() => {
+    const set = new Set<string>();
+    for (const e of entries) {
+      if (e.studentId === student.id && e.songTitle?.trim()) {
+        set.add(e.songTitle.trim());
+      }
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b, 'ko'));
+  }, [entries, student.id]);
 
   const activeQuestions = useMemo(() => {
     const active = questions
@@ -95,14 +160,44 @@ export const JournalFormModal: React.FC<JournalFormModalProps> = ({
     return [...active, ...preserved];
   }, [questions, targetGroup, editingEntry]);
 
+  const resetFormBlank = () => {
+    setDate(getTodayLocalISO());
+    setLocation(enteredBy === 'teacher' ? 'studio' : 'home');
+    setTextbookProgress('');
+    setSongTitle('');
+    setPracticePiece('');
+    setPracticeMinutes('');
+    setMediaUrl('');
+    setPracticePoints([]);
+    setCustomTagInput('');
+    setGoodPoint('');
+    setImprovePoint('');
+    setSelfScore(8);
+    setAnswersMap({});
+    setMoodTags([]);
+    setClosingNote('');
+    setPhotos([]);
+    setRestoredAt(null);
+  };
+
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      setHydrated(false);
+      return;
+    }
 
     if (editingEntry) {
       setDate(editingEntry.date);
       setLocation(editingEntry.location);
       setTextbookProgress(editingEntry.textbookProgress);
+      setSongTitle(editingEntry.songTitle ?? '');
       setPracticePiece(editingEntry.practicePiece);
+      setPracticeMinutes(
+        typeof editingEntry.practiceMinutes === 'number' && editingEntry.practiceMinutes > 0
+          ? String(editingEntry.practiceMinutes)
+          : ''
+      );
+      setMediaUrl(editingEntry.mediaUrl ?? '');
       setPracticePoints(editingEntry.practicePoints);
       setGoodPoint(editingEntry.goodPoint);
       setImprovePoint(editingEntry.improvePoint);
@@ -116,24 +211,112 @@ export const JournalFormModal: React.FC<JournalFormModalProps> = ({
       setMoodTags(editingEntry.moodTags);
       setClosingNote(editingEntry.closingNote);
       setPhotos(editingEntry.photos);
-    } else {
-      setDate(getTodayLocalISO());
-      setLocation(enteredBy === 'teacher' ? 'studio' : 'home');
-      setTextbookProgress('');
-      setPracticePiece('');
-      setPracticePoints([]);
-      setCustomTagInput('');
-      setGoodPoint('');
-      setImprovePoint('');
-      setSelfScore(8);
-      setAnswersMap({});
-      setMoodTags([]);
-      setClosingNote('');
-      setPhotos([]);
+      setRestoredAt(null);
+      setHydrated(true);
+      return;
     }
-  }, [isOpen, editingEntry, enteredBy]);
+
+    // Attempt to restore draft for new entry
+    try {
+      const raw = window.localStorage.getItem(getDraftKey(student.id));
+      if (raw) {
+        const draft = JSON.parse(raw) as JournalDraftPayload;
+        if (hasMeaningfulDraft(draft)) {
+          setDate(draft.date || getTodayLocalISO());
+          setLocation(draft.location || (enteredBy === 'teacher' ? 'studio' : 'home'));
+          setTextbookProgress(draft.textbookProgress ?? '');
+          setSongTitle(draft.songTitle ?? '');
+          setPracticePiece(draft.practicePiece ?? '');
+          setPracticeMinutes(draft.practiceMinutes ?? '');
+          setMediaUrl(draft.mediaUrl ?? '');
+          setPracticePoints(Array.isArray(draft.practicePoints) ? draft.practicePoints : []);
+          setGoodPoint(draft.goodPoint ?? '');
+          setImprovePoint(draft.improvePoint ?? '');
+          setSelfScore(draft.selfScore || 8);
+          setAnswersMap(draft.answersMap ?? {});
+          setMoodTags(Array.isArray(draft.moodTags) ? draft.moodTags : []);
+          setClosingNote(draft.closingNote ?? '');
+          setPhotos([]);
+          setRestoredAt(draft.savedAt || new Date().toISOString());
+          setHydrated(true);
+          return;
+        }
+      }
+    } catch {
+      // Ignore malformed draft
+    }
+
+    resetFormBlank();
+    setHydrated(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, editingEntry, enteredBy, student.id]);
+
+  // Auto-save draft while typing a new entry
+  useEffect(() => {
+    if (!isOpen || !hydrated || editingEntry) return;
+
+    const timer = window.setTimeout(() => {
+      const payload: JournalDraftPayload = {
+        date,
+        location,
+        textbookProgress,
+        songTitle,
+        practicePiece,
+        practiceMinutes,
+        mediaUrl,
+        practicePoints,
+        goodPoint,
+        improvePoint,
+        selfScore,
+        answersMap,
+        moodTags,
+        closingNote,
+        savedAt: new Date().toISOString(),
+      };
+      try {
+        if (hasMeaningfulDraft(payload)) {
+          window.localStorage.setItem(getDraftKey(student.id), JSON.stringify(payload));
+        } else {
+          window.localStorage.removeItem(getDraftKey(student.id));
+        }
+      } catch {
+        // Ignore storage quota warnings on draft autosave
+      }
+    }, 350);
+
+    return () => window.clearTimeout(timer);
+  }, [
+    isOpen,
+    hydrated,
+    editingEntry,
+    student.id,
+    date,
+    location,
+    textbookProgress,
+    songTitle,
+    practicePiece,
+    practiceMinutes,
+    mediaUrl,
+    practicePoints,
+    goodPoint,
+    improvePoint,
+    selfScore,
+    answersMap,
+    moodTags,
+    closingNote,
+  ]);
 
   if (!isOpen) return null;
+
+  const handleDiscardDraft = () => {
+    try {
+      window.localStorage.removeItem(getDraftKey(student.id));
+    } catch {
+      // ignore
+    }
+    resetFormBlank();
+    showToast('임시저장된 내용을 지우고 새로 작성합니다.', 'info');
+  };
 
   const togglePracticePoint = (tag: string) => {
     setPracticePoints((prev) =>
@@ -180,10 +363,26 @@ export const JournalFormModal: React.FC<JournalFormModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!practicePiece.trim() && !textbookProgress.trim()) {
-      showToast('교재 진도 또는 연습 곡/집중 부분을 입력해 주세요.', 'error');
+    if (!songTitle.trim() && !practicePiece.trim() && !textbookProgress.trim()) {
+      showToast('연습 곡명, 집중 부분 또는 교재 진도 중 하나 이상을 입력해 주세요.', 'error');
       return;
     }
+
+    let safeMediaUrl = '';
+    if (mediaUrl.trim()) {
+      const normalized = normalizeSafeExternalUrl(mediaUrl);
+      if (!normalized) {
+        showToast('올바른 영상 링크(https://...) 형식을 입력해 주세요.', 'error');
+        return;
+      }
+      safeMediaUrl = normalized;
+    }
+
+    const parsedMinutes = Number(practiceMinutes);
+    const validMinutes =
+      practiceMinutes.trim() && Number.isFinite(parsedMinutes) && parsedMinutes > 0
+        ? Math.round(parsedMinutes)
+        : null;
 
     const insightAnswers: InsightAnswer[] = activeQuestions.map((q) => ({
       questionId: q.id,
@@ -200,7 +399,10 @@ export const JournalFormModal: React.FC<JournalFormModalProps> = ({
           date,
           location,
           textbookProgress: textbookProgress.trim(),
+          songTitle: songTitle.trim(),
           practicePiece: practicePiece.trim(),
+          practiceMinutes: validMinutes,
+          mediaUrl: safeMediaUrl,
           practicePoints,
           goodPoint: goodPoint.trim(),
           improvePoint: improvePoint.trim(),
@@ -216,7 +418,10 @@ export const JournalFormModal: React.FC<JournalFormModalProps> = ({
           date,
           location,
           textbookProgress: textbookProgress.trim(),
+          songTitle: songTitle.trim(),
           practicePiece: practicePiece.trim(),
+          practiceMinutes: validMinutes,
+          mediaUrl: safeMediaUrl,
           practicePoints,
           goodPoint: goodPoint.trim(),
           improvePoint: improvePoint.trim(),
@@ -227,6 +432,11 @@ export const JournalFormModal: React.FC<JournalFormModalProps> = ({
           photos,
           enteredBy,
         });
+        try {
+          window.localStorage.removeItem(getDraftKey(student.id));
+        } catch {
+          // ignore
+        }
       }
       onClose();
     } catch (err) {
@@ -258,13 +468,13 @@ export const JournalFormModal: React.FC<JournalFormModalProps> = ({
         {/* Modal Header */}
         <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="text-lg font-extrabold text-slate-900">
                 {editingEntry ? '연습 & 사유 일지 수정' : '오늘의 연습 & 사유 일지 작성'}
               </span>
               <DivisionBadge division={student.division} />
               {enteredBy === 'teacher' && (
-                <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-bold text-indigo-700">
+                <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-bold text-indigo-700">
                   선생님 대리 입력
                 </span>
               )}
@@ -287,12 +497,35 @@ export const JournalFormModal: React.FC<JournalFormModalProps> = ({
           </button>
         </div>
 
+        {/* Auto-draft Recovery Banner */}
+        {!editingEntry && restoredAt && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900">
+            <span>
+              작성 중이던 임시저장 내용을 복구했습니다
+              {formatSavedTime(restoredAt) ? ` (${formatSavedTime(restoredAt)})` : ''}.
+            </span>
+            <button
+              type="button"
+              onClick={handleDiscardDraft}
+              className="inline-flex items-center gap-1 rounded-xl border border-sky-300 bg-white px-3 py-1.5 text-xs font-bold text-sky-800 hover:bg-sky-100 transition"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              새로 쓰기
+            </button>
+          </div>
+        )}
+
         <form onSubmit={handleSubmit} className="mt-6 space-y-7">
           {/* 상단 기본 정보 (공통) */}
           <section className="space-y-4">
-            <h3 className="text-base font-extrabold text-slate-900">기본 정보</h3>
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-extrabold text-slate-900">기본 정보</h3>
+              {!editingEntry && (
+                <span className="text-xs font-medium text-slate-400">작성 중 자동 임시저장</span>
+              )}
+            </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div>
                 <label className="block text-sm font-bold text-slate-600 mb-1.5">
                   연습 날짜
@@ -321,7 +554,7 @@ export const JournalFormModal: React.FC<JournalFormModalProps> = ({
                     }`}
                   >
                     <Home className="w-4 h-4" />
-                    <span>집에서 연습</span>
+                    <span>집에서</span>
                   </button>
                   <button
                     type="button"
@@ -333,35 +566,88 @@ export const JournalFormModal: React.FC<JournalFormModalProps> = ({
                     }`}
                   >
                     <Music2 className="w-4 h-4" />
-                    <span>스튜디오 레슨</span>
+                    <span>스튜디오</span>
                   </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="flex items-center gap-1 text-sm font-bold text-slate-600 mb-1.5">
+                  <Clock className="w-3.5 h-3.5" />
+                  <span>연습 시간 (분)</span>
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  max={600}
+                  step={5}
+                  value={practiceMinutes}
+                  onChange={(e) => setPracticeMinutes(e.target.value)}
+                  placeholder="예: 30"
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 sm:py-2.5 text-base sm:text-sm text-slate-800 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
+                />
+                <div className="mt-1.5 flex flex-wrap gap-1">
+                  {['15', '30', '45', '60'].map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() => setPracticeMinutes(m)}
+                      className={`rounded-full px-2.5 py-0.5 text-xs font-semibold transition ${
+                        practiceMinutes === m
+                          ? 'bg-slate-900 text-white'
+                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      }`}
+                    >
+                      {m}분
+                    </button>
+                  ))}
                 </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div>
-                <label className="block text-sm font-bold text-slate-600 mb-1.5">
-                  교재 진도 (교재명·권수·페이지)
+                <label className="flex items-center gap-1 text-sm font-bold text-slate-600 mb-1.5">
+                  <Music className="w-3.5 h-3.5" />
+                  <span>연습 곡명</span>
                 </label>
                 <input
                   type="text"
-                  value={textbookProgress}
-                  onChange={(e) => setTextbookProgress(e.target.value)}
-                  placeholder="예: 즐거운 기타 1권 p.40~43"
+                  list="student-song-titles"
+                  value={songTitle}
+                  onChange={(e) => setSongTitle(e.target.value)}
+                  placeholder="예: 로망스 (곡별 모아보기용)"
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 sm:py-2.5 text-base sm:text-sm text-slate-800 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
+                />
+                <datalist id="student-song-titles">
+                  {previousSongs.map((s) => (
+                    <option key={s} value={s} />
+                  ))}
+                </datalist>
+              </div>
+
+              <div>
+                <label className="block text-sm font-bold text-slate-600 mb-1.5">
+                  집중 부분 / 마디
+                </label>
+                <input
+                  type="text"
+                  value={practicePiece}
+                  onChange={(e) => setPracticePiece(e.target.value)}
+                  placeholder="예: 1~16마디 바레 코드 전환"
                   className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 sm:py-2.5 text-base sm:text-sm text-slate-800 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
                 />
               </div>
 
               <div>
                 <label className="block text-sm font-bold text-slate-600 mb-1.5">
-                  연습 곡 / 집중 부분
+                  교재 진도 (교재명·페이지)
                 </label>
                 <input
                   type="text"
-                  value={practicePiece}
-                  onChange={(e) => setPracticePiece(e.target.value)}
-                  placeholder="예: 로망스 1~16마디"
+                  value={textbookProgress}
+                  onChange={(e) => setTextbookProgress(e.target.value)}
+                  placeholder="예: 즐거운 기타 1권 p.40~43"
                   className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 sm:py-2.5 text-base sm:text-sm text-slate-800 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
                 />
               </div>
@@ -625,6 +911,20 @@ export const JournalFormModal: React.FC<JournalFormModalProps> = ({
               />
             </div>
 
+            <div>
+              <label className="flex items-center gap-1.5 text-sm font-bold text-slate-600 mb-1.5">
+                <Link2 className="w-4 h-4 text-indigo-500" />
+                <span>유튜브 / 연주 영상 링크 (선택)</span>
+              </label>
+              <input
+                type="url"
+                value={mediaUrl}
+                onChange={(e) => setMediaUrl(e.target.value)}
+                placeholder="https://youtube.com/... 또는 구글 드라이브 공유 링크"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 sm:py-2.5 text-base sm:text-sm text-slate-800 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
+              />
+            </div>
+
             {/* Photo Upload & Preview */}
             <div>
               <div className="flex items-center justify-between gap-2 mb-2">
@@ -696,4 +996,3 @@ export const JournalFormModal: React.FC<JournalFormModalProps> = ({
     </div>
   );
 };
-

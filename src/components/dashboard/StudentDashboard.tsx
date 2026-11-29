@@ -13,6 +13,7 @@ import { useApp } from '../../context/AppContext';
 import type { JournalEntry } from '../../types';
 import { formatKoreanDate } from '../../utils/dateUtils';
 import { computeStudentStats } from '../../utils/statsUtils';
+import { formatMinutesLabel } from '../../utils/urlUtils';
 import { DivisionBadge } from '../common/DivisionBadge';
 import { JournalFormModal } from '../journal/JournalFormModal';
 import { JournalDetailModal } from './JournalDetailModal';
@@ -81,6 +82,11 @@ export const StudentDashboard: React.FC = () => {
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <DivisionBadge division={activeStudent.division} size="md" />
+              {activeStudent.instrument && (
+                <span className="rounded-full border border-[var(--border-color)] bg-[var(--bg-subtle)] px-3 py-0.5 text-xs sm:text-sm font-semibold text-[var(--text-primary)]">
+                  {activeStudent.instrument}
+                </span>
+              )}
               <span className="text-sm font-semibold text-[var(--text-muted)]">
                 {isAdult ? '아틀리에 사유와 감각 아카이브' : '장기 성장 일지 프로젝트'}
               </span>
@@ -92,9 +98,11 @@ export const StudentDashboard: React.FC = () => {
                 : `${activeStudent.name}의 음악 성장 일지`}
             </h1>
             <p className="mt-1.5 text-[15px] sm:text-base leading-relaxed text-[var(--text-secondary)]">
-              {isAdult
-                ? '연주 기술과 내면의 호흡을 차분히 기록하며 나만의 음악적 언어를 가꾸는 시간입니다.'
-                : '오늘의 연습이 나만의 성장 리포트로 이어져요'}
+              {activeStudent.bio?.trim()
+                ? activeStudent.bio
+                : isAdult
+                  ? '연주 기술과 내면의 호흡을 차분히 기록하며 나만의 음악적 언어를 가꾸는 시간입니다.'
+                  : '오늘의 연습이 나만의 성장 리포트로 이어져요'}
             </p>
           </div>
 
@@ -131,12 +139,16 @@ export const StudentDashboard: React.FC = () => {
               </span>
               <Award className="w-4 h-4 text-[var(--accent-secondary)]" />
             </div>
-            <div className="mt-2 flex items-baseline gap-2">
+            <div className="mt-2 flex flex-wrap items-baseline gap-2">
               <span className="text-3xl font-extrabold text-[var(--text-primary)]">
                 {stats.uniqueDays}일
               </span>
               <span className="text-sm font-semibold text-[var(--text-muted)]">
-                (총 {stats.totalEntries}회 작성)
+                (총 {stats.totalEntries}회
+                {stats.totalPracticeMinutes > 0
+                  ? ` · ${formatMinutesLabel(stats.totalPracticeMinutes)}`
+                  : ' 작성'}
+                )
               </span>
             </div>
           </div>

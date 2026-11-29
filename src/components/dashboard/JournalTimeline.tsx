@@ -1,8 +1,19 @@
 import React, { useMemo, useState } from 'react';
-import { BookOpen, Home, Image as ImageIcon, Music2, Search, Sparkles } from 'lucide-react';
+import {
+  BookOpen,
+  Clock,
+  ExternalLink,
+  Home,
+  Image as ImageIcon,
+  Music,
+  Music2,
+  Search,
+  Sparkles,
+} from 'lucide-react';
 import type { JournalEntry, PracticeLocation } from '../../types';
 import { formatKoreanDate } from '../../utils/dateUtils';
 import { sortEntriesNewestFirst } from '../../utils/statsUtils';
+import { normalizeSafeExternalUrl } from '../../utils/urlUtils';
 
 interface JournalTimelineProps {
   entries: JournalEntry[];
@@ -16,14 +27,26 @@ export const JournalTimeline: React.FC<JournalTimelineProps> = ({
   onSelectEntry,
 }) => {
   const [locationFilter, setLocationFilter] = useState<'all' | PracticeLocation>('all');
+  const [songFilter, setSongFilter] = useState<string>('all');
   const [search, setSearch] = useState('');
+
+  const availableSongs = useMemo(() => {
+    const set = new Set<string>();
+    for (const e of entries) {
+      const s = (e.songTitle ?? '').trim();
+      if (s) set.add(s);
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b, 'ko'));
+  }, [entries]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return sortEntriesNewestFirst(entries).filter((e) => {
       if (locationFilter !== 'all' && e.location !== locationFilter) return false;
+      if (songFilter !== 'all' && (e.songTitle ?? '').trim() !== songFilter) return false;
       if (!q) return true;
       const haystack = [
+        e.songTitle ?? '',
         e.practicePiece,
         e.textbookProgress,
         e.goodPoint,
@@ -37,7 +60,7 @@ export const JournalTimeline: React.FC<JournalTimelineProps> = ({
         .toLowerCase();
       return haystack.includes(q);
     });
-  }, [entries, locationFilter, search]);
+  }, [entries, locationFilter, songFilter, search]);
 
   return (
     <section className="mt-8 w-full">
@@ -56,8 +79,8 @@ export const JournalTimeline: React.FC<JournalTimelineProps> = ({
             {(
               [
                 { id: 'all', label: '전체' },
-                { id: 'home', label: '🏠 집' },
-                { id: 'studio', label: '🎵 스튜디오' },
+                { id: 'home', label: '집' },
+                { id: 'studio', label: '스튜디오' },
               ] as const
             ).map((tab) => (
               <button
@@ -75,7 +98,22 @@ export const JournalTimeline: React.FC<JournalTimelineProps> = ({
             ))}
           </div>
 
-          <div className="relative w-full sm:w-56">
+          {availableSongs.length > 0 && (
+            <select
+              value={songFilter}
+              onChange={(e) => setSongFilter(e.target.value)}
+              className="w-full sm:w-44 rounded-xl border border-[var(--border-color)] bg-white px-3 py-2.5 sm:py-2 text-sm font-semibold text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-secondary)]"
+            >
+              <option value="all">전체 곡 ({availableSongs.length})</option>
+              {availableSongs.map((song) => (
+                <option key={song} value={song}>
+                  {song}
+                </option>
+              ))}
+            </select>
+          )}
+
+          <div className="relative w-full sm:w-52">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
@@ -100,6 +138,10 @@ export const JournalTimeline: React.FC<JournalTimelineProps> = ({
         <div className="mt-4 space-y-3.5">
           {filtered.map((entry) => {
             const firstInsight = entry.insightAnswers.find((a) => a.answer.trim().length > 0);
+            const safeVideoUrl = normalizeSafeExternalUrl(entry.mediaUrl);
+            const hasMinutes =
+              typeof entry.practiceMinutes === 'number' && entry.practiceMinutes > 0;
+
             return (
               <article
                 key={entry.id}
@@ -130,6 +172,12 @@ export const JournalTimeline: React.FC<JournalTimelineProps> = ({
                         </>
                       )}
                     </span>
+                    {hasMinutes && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+                        <Clock className="w-3 h-3" />
+                        {entry.practiceMinutes}분
+                      </span>
+                    )}
                     {entry.enteredBy === 'teacher' && (
                       <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">
                         선생님 대리 기록
@@ -138,6 +186,18 @@ export const JournalTimeline: React.FC<JournalTimelineProps> = ({
                   </div>
 
                   <div className="flex items-center gap-2">
+                    {safeVideoUrl && (
+                      <a
+                        href={safeVideoUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-xs font-bold text-sky-700 hover:bg-sky-100 transition"
+                      >
+                        <ExternalLink className="w-3 h-3" />
+                        영상
+                      </a>
+                    )}
                     {entry.photos.length > 0 && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-[var(--bg-subtle)] px-2.5 py-0.5 text-xs font-semibold text-[var(--text-secondary)]">
                         <ImageIcon className="w-3.5 h-3.5" />
@@ -156,11 +216,24 @@ export const JournalTimeline: React.FC<JournalTimelineProps> = ({
                   </div>
                 </div>
 
-                {/* Textbook & Practice Piece */}
-                <div className="mt-3 flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-4">
-                  <p className="text-base sm:text-lg font-bold text-[var(--text-primary)]">
-                    {entry.practicePiece || '자유 연습'}
-                  </p>
+                {/* Song Title, Practice Piece & Textbook */}
+                <div className="mt-3 flex flex-col gap-1 sm:flex-row sm:items-center sm:flex-wrap sm:gap-x-4 sm:gap-y-1">
+                  {entry.songTitle?.trim() ? (
+                    <p className="inline-flex items-center gap-1.5 text-base sm:text-lg font-extrabold text-[var(--text-primary)]">
+                      <Music className="w-4 h-4 text-[var(--accent-secondary)] shrink-0" />
+                      <span>{entry.songTitle}</span>
+                      {entry.practicePiece && (
+                        <span className="font-semibold text-sm text-[var(--text-secondary)]">
+                          · {entry.practicePiece}
+                        </span>
+                      )}
+                    </p>
+                  ) : (
+                    <p className="text-base sm:text-lg font-bold text-[var(--text-primary)]">
+                      {entry.practicePiece || '자유 연습'}
+                    </p>
+                  )}
+
                   {entry.textbookProgress && (
                     <span className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--text-secondary)]">
                       <BookOpen className="w-4 h-4 text-[var(--accent-secondary)]" />

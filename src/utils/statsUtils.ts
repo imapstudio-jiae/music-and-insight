@@ -19,6 +19,8 @@ export interface StudentStats {
   studioCount: number;
   homePct: number;
   studioPct: number;
+  totalPracticeMinutes: number;
+  averagePracticeMinutes: number;
   averageScore: number;
   highestScore: number;
   scoreTrendDelta: number;
@@ -27,6 +29,7 @@ export interface StudentStats {
   topMoodTags: TagCount[];
   latestEntry: JournalEntry | null;
   repertoireList: string[];
+  songList: string[];
 }
 
 function getTopTags(entries: JournalEntry[], selector: (entry: JournalEntry) => string[], limit = 4): TagCount[] {
@@ -63,6 +66,16 @@ export function computeStudentStats(entries: JournalEntry[]): StudentStats {
   const homePct = totalEntries > 0 ? Math.round((homeCount / totalEntries) * 100) : 0;
   const studioPct = totalEntries > 0 ? 100 - homePct : 0;
 
+  const timedEntries = sortedNewest.filter(
+    (e) => typeof e.practiceMinutes === 'number' && e.practiceMinutes > 0
+  );
+  const totalPracticeMinutes = timedEntries.reduce(
+    (acc, e) => acc + (e.practiceMinutes ?? 0),
+    0
+  );
+  const averagePracticeMinutes =
+    timedEntries.length > 0 ? Math.round(totalPracticeMinutes / timedEntries.length) : 0;
+
   const scores = chronological.map((e) => e.selfScore);
   const averageScore =
     scores.length > 0 ? Number((scores.reduce((acc, s) => acc + s, 0) / scores.length).toFixed(1)) : 0;
@@ -74,7 +87,7 @@ export function computeStudentStats(entries: JournalEntry[]): StudentStats {
     entryId: e.id,
     date: e.date,
     score: e.selfScore,
-    piece: e.practicePiece || '연습 기록',
+    piece: e.songTitle?.trim() || e.practicePiece || '연습 기록',
   }));
 
   const topPracticePoints = getTopTags(sortedNewest, (e) => e.practicePoints, 4);
@@ -82,10 +95,17 @@ export function computeStudentStats(entries: JournalEntry[]): StudentStats {
 
   const latestWithTextbook = sortedNewest.find((e) => e.textbookProgress.trim().length > 0) ?? sortedNewest[0] ?? null;
 
+  const songSet = new Set<string>();
   const repertoireSet = new Set<string>();
   for (const e of sortedNewest) {
+    const song = (e.songTitle ?? '').trim();
     const piece = e.practicePiece.trim();
-    if (piece) repertoireSet.add(piece);
+    if (song) {
+      songSet.add(song);
+      repertoireSet.add(piece ? `${song} (${piece})` : song);
+    } else if (piece) {
+      repertoireSet.add(piece);
+    }
   }
 
   return {
@@ -95,6 +115,8 @@ export function computeStudentStats(entries: JournalEntry[]): StudentStats {
     studioCount,
     homePct,
     studioPct,
+    totalPracticeMinutes,
+    averagePracticeMinutes,
     averageScore,
     highestScore,
     scoreTrendDelta,
@@ -103,6 +125,6 @@ export function computeStudentStats(entries: JournalEntry[]): StudentStats {
     topMoodTags,
     latestEntry: latestWithTextbook,
     repertoireList: Array.from(repertoireSet),
+    songList: Array.from(songSet),
   };
 }
-

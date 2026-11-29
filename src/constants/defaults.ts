@@ -2,6 +2,17 @@ import type { Division, InsightQuestion, QuestionSection, ThemeMode } from '../t
 
 export const TEACHER_PIN = '0000';
 export const STUDIO_HOME_URL = 'https://imap.jistage.kr';
+export const DEFAULT_TEACHER_NAME = '김지애';
+
+export const INSTRUMENT_PRESETS: string[] = [
+  '통기타',
+  '클래식기타',
+  '일렉기타',
+  '베이스',
+  '드럼',
+  '피아노',
+  '우쿨렐레',
+];
 
 export const DIVISION_LABELS: Record<Division, string> = {
   elementary: '초등부',

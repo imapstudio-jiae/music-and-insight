@@ -3,10 +3,12 @@ import {
   Edit3,
   ExternalLink,
   FileBarChart2,
+  Music,
   Plus,
   Trash2,
   UserPlus,
 } from 'lucide-react';
+import { DEFAULT_TEACHER_NAME, INSTRUMENT_PRESETS } from '../../constants/defaults';
 import { useApp } from '../../context/AppContext';
 import type { Division, Student } from '../../types';
 import { DivisionBadge } from '../common/DivisionBadge';
@@ -26,6 +28,9 @@ export const StudentManagerTab: React.FC = () => {
   const [name, setName] = useState('');
   const [division, setDivision] = useState<Division>('elementary');
   const [pin, setPin] = useState('');
+  const [instrument, setInstrument] = useState('');
+  const [teacher, setTeacher] = useState(DEFAULT_TEACHER_NAME);
+  const [bio, setBio] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const [editingStudent, setEditingStudent] = useState<Student | null>(null);
@@ -44,10 +49,20 @@ export const StudentManagerTab: React.FC = () => {
 
     setSubmitting(true);
     try {
-      await addStudent({ name: name.trim(), division, pin });
+      await addStudent({
+        name: name.trim(),
+        division,
+        pin,
+        instrument: instrument.trim(),
+        teacher: teacher.trim() || DEFAULT_TEACHER_NAME,
+        bio: bio.trim(),
+      });
       setName('');
       setDivision('elementary');
       setPin('');
+      setInstrument('');
+      setTeacher(DEFAULT_TEACHER_NAME);
+      setBio('');
     } catch (err) {
       const msg = err instanceof Error ? err.message : '등록 중 오류가 발생했습니다.';
       showToast(msg, 'error');
@@ -68,7 +83,13 @@ export const StudentManagerTab: React.FC = () => {
       return;
     }
 
-    await editStudent({ ...editingStudent, name: editingStudent.name.trim() });
+    await editStudent({
+      ...editingStudent,
+      name: editingStudent.name.trim(),
+      instrument: editingStudent.instrument?.trim() ?? '',
+      teacher: editingStudent.teacher?.trim() || DEFAULT_TEACHER_NAME,
+      bio: editingStudent.bio?.trim() ?? '',
+    });
     setEditingStudent(null);
   };
 
@@ -77,15 +98,16 @@ export const StudentManagerTab: React.FC = () => {
       {/* Add New Student Card */}
       <form
         onSubmit={handleAdd}
-        className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs"
+        className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs space-y-4"
       >
-        <h3 className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
+        <h3 className="flex items-center gap-2 text-base font-extrabold text-slate-900">
           <UserPlus className="w-4 h-4 text-indigo-600" />
           신규 수강생 등록
         </h3>
-        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-4">
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div>
-            <label className="block text-xs font-bold text-slate-600 mb-1">이름</label>
+            <label className="block text-xs sm:text-sm font-bold text-slate-600 mb-1">이름</label>
             <input
               type="text"
               value={name}
@@ -95,7 +117,7 @@ export const StudentManagerTab: React.FC = () => {
             />
           </div>
           <div>
-            <label className="block text-xs font-bold text-slate-600 mb-1">구분</label>
+            <label className="block text-xs sm:text-sm font-bold text-slate-600 mb-1">구분</label>
             <select
               value={division}
               onChange={(e) => setDivision(e.target.value as Division)}
@@ -107,7 +129,7 @@ export const StudentManagerTab: React.FC = () => {
             </select>
           </div>
           <div>
-            <label className="block text-xs font-bold text-slate-600 mb-1">4자리 PIN</label>
+            <label className="block text-xs sm:text-sm font-bold text-slate-600 mb-1">4자리 PIN</label>
             <input
               type="text"
               maxLength={4}
@@ -117,23 +139,88 @@ export const StudentManagerTab: React.FC = () => {
               className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-mono focus:border-slate-900 focus:outline-none"
             />
           </div>
-          <div className="flex items-end">
-            <button
-              type="submit"
-              disabled={submitting}
-              className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white hover:bg-slate-800 transition"
-            >
-              <Plus className="w-4 h-4" />
-              등록하기
-            </button>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div>
+            <label className="block text-xs sm:text-sm font-bold text-slate-600 mb-1">
+              악기
+            </label>
+            <input
+              type="text"
+              list="instrument-presets"
+              value={instrument}
+              onChange={(e) => setInstrument(e.target.value)}
+              placeholder="예: 통기타, 일렉기타, 베이스, 드럼"
+              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+            />
+            <datalist id="instrument-presets">
+              {INSTRUMENT_PRESETS.map((item) => (
+                <option key={item} value={item} />
+              ))}
+            </datalist>
           </div>
+
+          <div>
+            <label className="block text-xs sm:text-sm font-bold text-slate-600 mb-1">
+              담당 강사
+            </label>
+            <input
+              type="text"
+              value={teacher}
+              onChange={(e) => setTeacher(e.target.value)}
+              placeholder={DEFAULT_TEACHER_NAME}
+              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs sm:text-sm font-bold text-slate-600 mb-1">
+              한 줄 소개 / 음악 목표
+            </label>
+            <input
+              type="text"
+              value={bio}
+              onChange={(e) => setBio(e.target.value)}
+              placeholder="예: 좋아하는 곡을 끝까지 완주하기"
+              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {['통기타', '일렉기타', '베이스', '드럼'].map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                onClick={() => setInstrument(preset)}
+                className={`rounded-full px-2.5 py-1 text-xs font-semibold transition ${
+                  instrument === preset
+                    ? 'bg-slate-900 text-white'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                {preset}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="submit"
+            disabled={submitting}
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-bold text-white hover:bg-slate-800 transition"
+          >
+            <Plus className="w-4 h-4" />
+            등록하기
+          </button>
         </div>
       </form>
 
       {/* Student List */}
       <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-2xs">
         <div className="border-b border-slate-100 px-5 py-3.5 flex items-center justify-between">
-          <h3 className="text-sm font-extrabold text-slate-900">
+          <h3 className="text-base font-extrabold text-slate-900">
             등록된 수강생 목록 ({students.length}명)
           </h3>
         </div>
@@ -146,79 +233,121 @@ export const StudentManagerTab: React.FC = () => {
             return (
               <div key={student.id} className="p-4 sm:px-5">
                 {isEditing && editingStudent ? (
-                  <form
-                    onSubmit={handleSaveEdit}
-                    className="grid grid-cols-1 gap-2.5 sm:grid-cols-4 items-center"
-                  >
-                    <input
-                      type="text"
-                      value={editingStudent.name}
-                      onChange={(e) =>
-                        setEditingStudent({ ...editingStudent, name: e.target.value })
-                      }
-                      className="rounded-xl border border-slate-300 px-3 py-1.5 text-sm font-semibold"
-                    />
-                    <select
-                      value={editingStudent.division}
-                      onChange={(e) =>
-                        setEditingStudent({
-                          ...editingStudent,
-                          division: e.target.value as Division,
-                        })
-                      }
-                      className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm"
-                    >
-                      <option value="elementary">초등부</option>
-                      <option value="middle">중등부</option>
-                      <option value="adult">성인부</option>
-                    </select>
-                    <input
-                      type="text"
-                      maxLength={4}
-                      value={editingStudent.pin}
-                      onChange={(e) =>
-                        setEditingStudent({
-                          ...editingStudent,
-                          pin: e.target.value.replace(/\D/g, '').slice(0, 4),
-                        })
-                      }
-                      className="rounded-xl border border-slate-300 px-3 py-1.5 text-sm font-mono"
-                    />
-                    <div className="flex gap-2 justify-end">
-                      <button
-                        type="submit"
-                        className="rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-bold text-white"
+                  <form onSubmit={handleSaveEdit} className="space-y-3">
+                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                      <input
+                        type="text"
+                        value={editingStudent.name}
+                        onChange={(e) =>
+                          setEditingStudent({ ...editingStudent, name: e.target.value })
+                        }
+                        placeholder="이름"
+                        className="rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold"
+                      />
+                      <select
+                        value={editingStudent.division}
+                        onChange={(e) =>
+                          setEditingStudent({
+                            ...editingStudent,
+                            division: e.target.value as Division,
+                          })
+                        }
+                        className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
                       >
-                        저장
-                      </button>
+                        <option value="elementary">초등부</option>
+                        <option value="middle">중등부</option>
+                        <option value="adult">성인부</option>
+                      </select>
+                      <input
+                        type="text"
+                        maxLength={4}
+                        value={editingStudent.pin}
+                        onChange={(e) =>
+                          setEditingStudent({
+                            ...editingStudent,
+                            pin: e.target.value.replace(/\D/g, '').slice(0, 4),
+                          })
+                        }
+                        placeholder="PIN 4자리"
+                        className="rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                      <input
+                        type="text"
+                        list="instrument-presets"
+                        value={editingStudent.instrument ?? ''}
+                        onChange={(e) =>
+                          setEditingStudent({ ...editingStudent, instrument: e.target.value })
+                        }
+                        placeholder="악기 (예: 통기타, 일렉기타, 베이스, 드럼)"
+                        className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                      />
+                      <input
+                        type="text"
+                        value={editingStudent.teacher ?? DEFAULT_TEACHER_NAME}
+                        onChange={(e) =>
+                          setEditingStudent({ ...editingStudent, teacher: e.target.value })
+                        }
+                        placeholder="담당 강사"
+                        className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                      />
+                      <input
+                        type="text"
+                        value={editingStudent.bio ?? ''}
+                        onChange={(e) =>
+                          setEditingStudent({ ...editingStudent, bio: e.target.value })
+                        }
+                        placeholder="한 줄 소개 / 음악 목표"
+                        className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                      />
+                    </div>
+
+                    <div className="flex gap-2 justify-end">
                       <button
                         type="button"
                         onClick={() => setEditingStudent(null)}
-                        className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                        className="rounded-xl border border-slate-200 px-3.5 py-1.5 text-xs font-semibold text-slate-600"
                       >
                         취소
+                      </button>
+                      <button
+                        type="submit"
+                        className="rounded-xl bg-slate-900 px-4 py-1.5 text-xs font-bold text-white"
+                      >
+                        저장
                       </button>
                     </div>
                   </form>
                 ) : (
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 font-bold text-slate-800">
+                    <div className="flex items-start gap-3">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 font-bold text-slate-800">
                         {student.name.slice(0, 1)}
                       </div>
-                      <div>
-                        <div className="flex items-center gap-2">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
                           <span className="font-bold text-slate-900">{student.name}</span>
                           <DivisionBadge division={student.division} />
+                          {student.instrument && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+                              <Music className="w-3 h-3" />
+                              {student.instrument}
+                            </span>
+                          )}
                         </div>
-                        <p className="text-xs text-slate-500 mt-0.5">
-                          PIN: <span className="font-mono font-semibold">{student.pin}</span> · 누적{' '}
-                          {count}건
+                        <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+                          PIN: <span className="font-mono font-semibold">{student.pin}</span> · 담당:{' '}
+                          {student.teacher || DEFAULT_TEACHER_NAME} · 누적 {count}건
                         </p>
+                        {student.bio && (
+                          <p className="mt-1 text-xs sm:text-sm text-slate-600">{student.bio}</p>
+                        )}
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
                       <button
                         type="button"
                         onClick={() => openStudentDashboard(student.id)}
@@ -237,7 +366,14 @@ export const StudentManagerTab: React.FC = () => {
                       </button>
                       <button
                         type="button"
-                        onClick={() => setEditingStudent(student)}
+                        onClick={() =>
+                          setEditingStudent({
+                            ...student,
+                            instrument: student.instrument ?? '',
+                            teacher: student.teacher || DEFAULT_TEACHER_NAME,
+                            bio: student.bio ?? '',
+                          })
+                        }
                         className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
                       >
                         <Edit3 className="w-3.5 h-3.5" />
@@ -285,4 +421,3 @@ export const StudentManagerTab: React.FC = () => {
     </div>
   );
 };
-

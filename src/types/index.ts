@@ -49,6 +49,9 @@ export interface Student {
   name: string;
   division: Division;
   pin: string;
+  instrument?: string;
+  teacher?: string;
+  bio?: string;
   createdAt: string;
 }
 
@@ -82,7 +85,10 @@ export interface JournalEntry {
   date: string; // YYYY-MM-DD (local)
   location: PracticeLocation;
   textbookProgress: string;
+  songTitle?: string;
   practicePiece: string;
+  practiceMinutes?: number | null;
+  mediaUrl?: string;
   practicePoints: string[];
   goodPoint: string;
   improvePoint: string;

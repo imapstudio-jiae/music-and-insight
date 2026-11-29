@@ -70,6 +70,9 @@ interface StudentRow {
   name: string;
   division: Student['division'];
   pin: string;
+  instrument?: string | null;
+  teacher?: string | null;
+  bio?: string | null;
   created_at: string;
 }
 
@@ -79,7 +82,10 @@ interface EntryRow {
   date: string;
   location: JournalEntry['location'];
   textbook_progress: string;
+  song_title?: string | null;
   practice_piece: string;
+  practice_minutes?: number | null;
+  media_url?: string | null;
   practice_points: string[];
   good_point: string;
   improve_point: string;
@@ -118,6 +124,9 @@ function mapStudentFromRow(r: StudentRow): Student {
     name: r.name,
     division: r.division,
     pin: r.pin,
+    instrument: r.instrument ?? '',
+    teacher: r.teacher ?? '김지애',
+    bio: r.bio ?? '',
     createdAt: r.created_at,
   };
 }
@@ -128,6 +137,9 @@ function mapStudentToRow(s: Student): StudentRow {
     name: s.name,
     division: s.division,
     pin: s.pin,
+    instrument: s.instrument?.trim() || null,
+    teacher: s.teacher?.trim() || '김지애',
+    bio: s.bio?.trim() || null,
     created_at: s.createdAt,
   };
 }
@@ -139,7 +151,10 @@ function mapEntryFromRow(r: EntryRow): JournalEntry {
     date: r.date,
     location: r.location,
     textbookProgress: r.textbook_progress ?? '',
+    songTitle: r.song_title ?? '',
     practicePiece: r.practice_piece ?? '',
+    practiceMinutes: typeof r.practice_minutes === 'number' ? r.practice_minutes : null,
+    mediaUrl: r.media_url ?? '',
     practicePoints: Array.isArray(r.practice_points) ? r.practice_points : [],
     goodPoint: r.good_point ?? '',
     improvePoint: r.improve_point ?? '',
@@ -161,7 +176,13 @@ function mapEntryToRow(e: JournalEntry): EntryRow {
     date: e.date,
     location: e.location,
     textbook_progress: e.textbookProgress,
+    song_title: e.songTitle?.trim() || null,
     practice_piece: e.practicePiece,
+    practice_minutes:
+      typeof e.practiceMinutes === 'number' && e.practiceMinutes > 0
+        ? e.practiceMinutes
+        : null,
+    media_url: e.mediaUrl?.trim() || null,
     practice_points: e.practicePoints,
     good_point: e.goodPoint,
     improve_point: e.improvePoint,
@@ -308,7 +329,14 @@ export async function updateStudent(student: Student): Promise<Student> {
   if (activeMode === 'supabase' && supabase) {
     const { error } = await supabase
       .from('students')
-      .update({ name: student.name, division: student.division, pin: student.pin })
+      .update({
+        name: student.name,
+        division: student.division,
+        pin: student.pin,
+        instrument: student.instrument?.trim() || null,
+        teacher: student.teacher?.trim() || '김지애',
+        bio: student.bio?.trim() || null,
+      })
       .eq('id', student.id);
     if (error) throw error;
     return student;
