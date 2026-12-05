@@ -27,6 +27,18 @@ export function formatKoreanDate(isoDate: string): string {
   return `${y}. ${String(m).padStart(2, '0')}. ${String(d).padStart(2, '0')} (${wd})`;
 }
 
+export function formatKoreanDateTime(isoDateTime: string): string {
+  if (!isoDateTime) return '';
+  const date = new Date(isoDateTime);
+  if (Number.isNaN(date.getTime())) return '';
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  const hh = String(date.getHours()).padStart(2, '0');
+  const mm = String(date.getMinutes()).padStart(2, '0');
+  return `${y}. ${m}. ${d} ${hh}:${mm}`;
+}
+
 export function formatShortDate(isoDate: string): string {
   if (!isoDate) return '';
   const parts = isoDate.split('-');

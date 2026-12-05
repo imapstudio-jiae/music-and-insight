@@ -6,14 +6,18 @@ import {
   Edit3,
   ExternalLink,
   Home,
+  MessageCircle,
   Music2,
+  Send,
   Sparkles,
   Trash2,
   X,
 } from 'lucide-react';
-import { QUESTION_SECTION_LABELS } from '../../constants/defaults';
+import { DEFAULT_TEACHER_NAME, QUESTION_SECTION_LABELS } from '../../constants/defaults';
+import { useApp } from '../../context/AppContext';
 import type { JournalEntry } from '../../types';
-import { formatKoreanDate } from '../../utils/dateUtils';
+import { formatKoreanDate, formatKoreanDateTime } from '../../utils/dateUtils';
+import { getCommentsForEntry } from '../../utils/commentUtils';
 import { normalizeSafeExternalUrl } from '../../utils/urlUtils';
 
 interface JournalDetailModalProps {
@@ -29,11 +33,30 @@ export const JournalDetailModal: React.FC<JournalDetailModalProps> = ({
   onEdit,
   onDelete,
 }) => {
+  const {
+    students,
+    comments,
+    auth,
+    isShareMode,
+    addJournalComment,
+    removeJournalComment,
+    showToast,
+  } = useApp();
+
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [commentDraft, setCommentDraft] = useState('');
+  const [submittingComment, setSubmittingComment] = useState(false);
+  const [confirmDeleteCommentId, setConfirmDeleteCommentId] = useState<string | null>(null);
+  const [deletingCommentId, setDeletingCommentId] = useState<string | null>(null);
 
   if (!entry) return null;
+
+  const isTeacher = !isShareMode && auth.role === 'teacher';
+  const student = students.find((s) => s.id === entry.studentId) ?? null;
+  const teacherName = student?.teacher?.trim() || DEFAULT_TEACHER_NAME;
+  const entryComments = getCommentsForEntry(comments, entry.id);
 
   const handleDelete = async () => {
     setDeleting(true);
@@ -45,9 +68,40 @@ export const JournalDetailModal: React.FC<JournalDetailModalProps> = ({
     }
   };
 
+  const handleAddComment = async () => {
+    if (!commentDraft.trim()) {
+      showToast('코멘트 내용을 입력해 주세요.', 'error');
+      return;
+    }
+    setSubmittingComment(true);
+    try {
+      await addJournalComment(entry.id, entry.studentId, commentDraft);
+      setCommentDraft('');
+    } catch (err) {
+      console.error('[Music & Insight] Failed to save journal comment:', err);
+      showToast('코멘트 저장에 실패했습니다. 잠시 후 다시 시도해 주세요.', 'error');
+    } finally {
+      setSubmittingComment(false);
+    }
+  };
+
+  const handleDeleteComment = async (commentId: string) => {
+    setDeletingCommentId(commentId);
+    try {
+      await removeJournalComment(commentId);
+      setConfirmDeleteCommentId(null);
+    } catch (err) {
+      console.error('[Music & Insight] Failed to delete journal comment:', err);
+      showToast('코멘트 삭제에 실패했습니다. 잠시 후 다시 시도해 주세요.', 'error');
+    } finally {
+      setDeletingCommentId(null);
+    }
+  };
+
   const filledInsights = entry.insightAnswers.filter((a) => a.answer.trim().length > 0);
   const safeMediaUrl = normalizeSafeExternalUrl(entry.mediaUrl);
   const hasMinutes = typeof entry.practiceMinutes === 'number' && entry.practiceMinutes > 0;
+  const showCommentSection = isTeacher || entryComments.length > 0;
 
   return (
     <>
@@ -240,6 +294,122 @@ export const JournalDetailModal: React.FC<JournalDetailModalProps> = ({
             </section>
           </div>
 
+          {/* Teacher Comments (일지별 답글) */}
+          {showCommentSection && (
+            <section className="mt-5 rounded-2xl border-2 border-indigo-200 bg-white p-4 sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h4 className="flex items-center gap-2 text-sm sm:text-base font-extrabold text-slate-900">
+                  <MessageCircle className="w-4 h-4 text-indigo-600" />
+                  <span>선생님 코멘트</span>
+                  {entryComments.length > 0 && (
+                    <span className="rounded-full bg-indigo-600 px-2 py-0.5 text-xs font-extrabold text-white">
+                      {entryComments.length}
+                    </span>
+                  )}
+                </h4>
+                {isTeacher && entryComments.length > 0 && (
+                  <span className="text-xs font-semibold text-slate-600">
+                    기존 코멘트는 지우지 않고 계속 쌓입니다
+                  </span>
+                )}
+              </div>
+
+              {entryComments.length === 0 ? (
+                <p className="mt-2 rounded-xl bg-slate-50 px-3.5 py-3 text-[15px] sm:text-sm font-medium text-slate-600">
+                  {isTeacher
+                    ? '아직 이 일지에 선생님 코멘트가 없습니다. 아래에서 첫 코멘트를 남겨 보세요.'
+                    : '아직 선생님 코멘트가 없습니다.'}
+                </p>
+              ) : (
+                <ul className="mt-3 space-y-2.5">
+                  {entryComments.map((c) => (
+                    <li
+                      key={c.id}
+                      className="rounded-xl border border-indigo-100 bg-indigo-50/70 p-3.5"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                          <span className="text-sm font-extrabold text-indigo-950">
+                            {teacherName} 선생님
+                          </span>
+                          <span className="text-xs font-semibold text-slate-600">
+                            {formatKoreanDateTime(c.updatedAt)}
+                          </span>
+                        </div>
+
+                        {isTeacher &&
+                          (confirmDeleteCommentId === c.id ? (
+                            <div className="flex shrink-0 items-center gap-1">
+                              <button
+                                type="button"
+                                disabled={deletingCommentId === c.id}
+                                onClick={() => void handleDeleteComment(c.id)}
+                                className="rounded-lg bg-rose-600 px-2 py-1 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-60"
+                              >
+                                {deletingCommentId === c.id ? '삭제 중...' : '삭제'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteCommentId(null)}
+                                className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                              >
+                                취소
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteCommentId(c.id)}
+                              className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-rose-200 bg-white px-2 py-1 text-xs font-bold text-rose-600 hover:bg-rose-50"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                              삭제
+                            </button>
+                          ))}
+                      </div>
+                      <p className="mt-1.5 whitespace-pre-wrap text-[15px] sm:text-base font-medium leading-relaxed text-slate-900">
+                        {c.comment}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              {isTeacher && (
+                <div className="mt-3 rounded-xl border border-slate-300 bg-slate-50 p-3 sm:p-3.5">
+                  <label
+                    htmlFor={`journal-comment-input-${entry.id}`}
+                    className="text-xs sm:text-sm font-extrabold text-slate-800"
+                  >
+                    새 코멘트
+                  </label>
+                  <textarea
+                    id={`journal-comment-input-${entry.id}`}
+                    rows={3}
+                    value={commentDraft}
+                    onChange={(e) => setCommentDraft(e.target.value)}
+                    placeholder="이 일지에 대한 피드백을 남겨 주세요. 등록하면 학생 일지 화면에도 바로 보입니다."
+                    className="mt-1.5 w-full resize-y rounded-xl border-2 border-slate-300 bg-white px-3 py-2.5 text-[15px] sm:text-base font-medium leading-relaxed text-slate-900 placeholder:text-slate-600 focus:border-indigo-500 focus:outline-none"
+                  />
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs font-semibold text-slate-600">
+                      기존 코멘트는 그대로 남고, 새 코멘트가 아래에 더해집니다.
+                    </p>
+                    <button
+                      type="button"
+                      disabled={submittingComment || !commentDraft.trim()}
+                      onClick={() => void handleAddComment()}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-extrabold text-white hover:bg-indigo-700 disabled:bg-slate-200 disabled:text-slate-600 disabled:opacity-100 transition"
+                    >
+                      <Send className="w-4 h-4" />
+                      {submittingComment ? '등록 중...' : '코멘트 등록'}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </section>
+          )}
+
           {/* Footer Actions */}
           <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4">
             {confirmDelete ? (
@@ -304,4 +474,3 @@ export const JournalDetailModal: React.FC<JournalDetailModalProps> = ({
     </>
   );
 };
-

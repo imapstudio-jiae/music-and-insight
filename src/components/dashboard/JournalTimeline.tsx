@@ -5,6 +5,7 @@ import {
   ExternalLink,
   Home,
   Image as ImageIcon,
+  MessageCircle,
   Music,
   Music2,
   Search,
@@ -19,12 +20,14 @@ interface JournalTimelineProps {
   entries: JournalEntry[];
   isAdult: boolean;
   onSelectEntry: (entry: JournalEntry) => void;
+  commentCounts?: Record<string, number>;
 }
 
 export const JournalTimeline: React.FC<JournalTimelineProps> = ({
   entries,
   isAdult,
   onSelectEntry,
+  commentCounts,
 }) => {
   const [locationFilter, setLocationFilter] = useState<'all' | PracticeLocation>('all');
   const [songFilter, setSongFilter] = useState<string>('all');
@@ -70,7 +73,7 @@ export const JournalTimeline: React.FC<JournalTimelineProps> = ({
             {isAdult ? '연습 & 사유 타임라인' : '나의 누적 성장 타임라인'}
           </h2>
           <p className="text-sm text-[var(--text-muted)]">
-            카드를 클릭하면 전체 기록, 첨부 사진, 수정/삭제 메뉴를 확인할 수 있어요.
+            카드를 클릭하면 전체 기록, 첨부 사진, 선생님 코멘트를 확인할 수 있어요.
           </p>
         </div>
 
@@ -141,6 +144,7 @@ export const JournalTimeline: React.FC<JournalTimelineProps> = ({
             const safeVideoUrl = normalizeSafeExternalUrl(entry.mediaUrl);
             const hasMinutes =
               typeof entry.practiceMinutes === 'number' && entry.practiceMinutes > 0;
+            const commentCount = commentCounts?.[entry.id] ?? 0;
 
             return (
               <article
@@ -181,6 +185,12 @@ export const JournalTimeline: React.FC<JournalTimelineProps> = ({
                     {entry.enteredBy === 'teacher' && (
                       <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">
                         선생님 대리 기록
+                      </span>
+                    )}
+                    {commentCount > 0 && (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-xs font-extrabold text-indigo-800">
+                        <MessageCircle className="w-3.5 h-3.5" />
+                        선생님 코멘트 {commentCount}
                       </span>
                     )}
                   </div>

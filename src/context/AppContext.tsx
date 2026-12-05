@@ -11,8 +11,10 @@ import { DEFAULT_INSIGHT_QUESTIONS, getThemeForDivision } from '../constants/def
 import {
   createEntry,
   createStudent,
+  createTeacherComment,
   deleteEntry,
   deleteStudent,
+  deleteTeacherComment,
   loadInitialSnapshot,
   saveAllQuestions,
   subscribeToRealtimeUpdates,
@@ -36,6 +38,7 @@ import type {
   TeacherTab,
   ThemeMode,
 } from '../types';
+import { buildEntryCommentPeriodKey } from '../utils/commentUtils';
 import { generateId } from '../utils/idUtils';
 
 interface ToastMessage {
@@ -178,6 +181,8 @@ interface AppContextValue {
   resetQuestionsToDefault: () => Promise<void>;
 
   saveTeacherComment: (studentId: string, periodKey: string, comment: string) => Promise<void>;
+  addJournalComment: (entryId: string, studentId: string, comment: string) => Promise<void>;
+  removeJournalComment: (commentId: string) => Promise<void>;
   refreshData: () => Promise<void>;
 }
 
@@ -621,6 +626,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     async (entryId: string) => {
       await deleteEntry(entryId);
       setEntries((prev) => prev.filter((e) => e.id !== entryId));
+      setComments((prev) =>
+        prev.filter((c) => !c.periodKey.startsWith(`entry:${entryId}:`))
+      );
       showToast('일지가 삭제되었습니다.', 'info');
     },
     [showToast]
@@ -668,6 +676,34 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [comments, showToast]
   );
 
+  const addJournalComment = useCallback(
+    async (entryId: string, studentId: string, commentText: string) => {
+      const trimmed = commentText.trim();
+      if (!trimmed) return;
+      const commentId = generateId('cmt');
+      const next: TeacherComment = {
+        id: commentId,
+        studentId,
+        periodKey: buildEntryCommentPeriodKey(entryId, commentId),
+        comment: trimmed,
+        updatedAt: new Date().toISOString(),
+      };
+      await createTeacherComment(next);
+      setComments((prev) => [...prev, next]);
+      showToast('선생님 코멘트를 남겼습니다.');
+    },
+    [showToast]
+  );
+
+  const removeJournalComment = useCallback(
+    async (commentId: string) => {
+      await deleteTeacherComment(commentId);
+      setComments((prev) => prev.filter((c) => c.id !== commentId));
+      showToast('코멘트가 삭제되었습니다.', 'info');
+    },
+    [showToast]
+  );
+
   const value: AppContextValue = {
     students,
     entries,
@@ -713,6 +749,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     updateQuestions,
     resetQuestionsToDefault,
     saveTeacherComment,
+    addJournalComment,
+    removeJournalComment,
     refreshData,
   };
 

@@ -39,7 +39,7 @@ export const TeacherDashboard: React.FC = () => {
               I-M-A-P 스튜디오 통합 관리
             </h1>
             <p className="mt-1 text-[15px] sm:text-sm leading-relaxed text-slate-500">
-              수강생 등록·수정, 수업 중 대리 일지 작성, 성장 리포트 코멘트, 대상별 질문 문항을 관리할 수 있습니다.
+              수강생 등록·수정, 수업 중 대리 일지 작성, 일지별·기간별 선생님 코멘트, 대상별 질문 문항을 관리할 수 있습니다.
             </p>
           </div>
 

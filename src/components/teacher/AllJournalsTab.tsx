@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { BookOpen, Home, Music2, Plus, Search } from 'lucide-react';
+import { BookOpen, Home, MessageCircle, Music2, Plus, Search } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import type { JournalEntry, PracticeLocation, Student } from '../../types';
+import { buildEntryCommentCountMap } from '../../utils/commentUtils';
 import { formatKoreanDate } from '../../utils/dateUtils';
 import { sortEntriesNewestFirst } from '../../utils/statsUtils';
 import { DivisionBadge } from '../common/DivisionBadge';
@@ -12,6 +13,7 @@ export const AllJournalsTab: React.FC = () => {
   const {
     students,
     entries,
+    comments,
     modal,
     openJournalDetail,
     openJournalForm,
@@ -31,6 +33,8 @@ export const AllJournalsTab: React.FC = () => {
     for (const s of students) m.set(s.id, s);
     return m;
   }, [students]);
+
+  const commentCounts = useMemo(() => buildEntryCommentCountMap(comments), [comments]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -174,6 +178,9 @@ export const AllJournalsTab: React.FC = () => {
       </div>
 
       {/* Entries Feed */}
+      <p className="text-[15px] sm:text-sm font-medium text-slate-600">
+        일지 카드를 클릭하면 전체 내용이 열리고, 그 아래 <strong className="font-extrabold text-slate-900">선생님 코멘트</strong> 칸에서 바로 답글을 남길 수 있습니다.
+      </p>
       {filtered.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-[15px] text-slate-500">
           조건에 해당하는 일지가 없습니다.
@@ -182,6 +189,7 @@ export const AllJournalsTab: React.FC = () => {
         <div className="space-y-3">
           {filtered.map((entry) => {
             const stu = studentMap.get(entry.studentId);
+            const commentCount = commentCounts[entry.id] ?? 0;
             return (
               <div
                 key={entry.id}
@@ -211,6 +219,12 @@ export const AllJournalsTab: React.FC = () => {
                       )}
                       {entry.location === 'studio' ? '스튜디오' : '집'}
                     </span>
+                    {commentCount > 0 && (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-xs font-extrabold text-indigo-800">
+                        <MessageCircle className="w-3 h-3" />
+                        선생님 코멘트 {commentCount}
+                      </span>
+                    )}
                   </div>
 
                   <span className="rounded-full bg-slate-900 px-3 py-0.5 text-xs sm:text-sm font-bold text-white">

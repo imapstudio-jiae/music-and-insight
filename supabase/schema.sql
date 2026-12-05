@@ -66,7 +66,12 @@ CREATE TABLE IF NOT EXISTS public.insight_questions (
 CREATE INDEX IF NOT EXISTS idx_insight_questions_group_order
   ON public.insight_questions (target_group, sort_order ASC);
 
--- 4. 성장 리포트 선생님 한 줄 코멘트 테이블
+-- 4. 성장 리포트 선생님 코멘트 테이블
+--    period_key 규칙
+--      · 기간별 총평: '2026-all' | '2026-Q1' | 'recent3m'   → 수강생·기간당 1건 (upsert)
+--      · 일지별 답글: 'entry:<entryId>:<commentId>'         → 일지당 여러 건 누적 (insert)
+--    아래 UNIQUE (student_id, period_key) 제약 덕분에 일지별 답글도 서로 충돌하지 않고 쌓입니다.
+--    (별도 마이그레이션 없이 기존 테이블을 그대로 사용합니다.)
 CREATE TABLE IF NOT EXISTS public.teacher_comments (
   id TEXT PRIMARY KEY,
   student_id TEXT NOT NULL REFERENCES public.students(id) ON DELETE CASCADE,

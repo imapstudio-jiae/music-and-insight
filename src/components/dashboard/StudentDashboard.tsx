@@ -13,6 +13,7 @@ import {
 import { useApp } from '../../context/AppContext';
 import type { JournalEntry } from '../../types';
 import { formatKoreanDate } from '../../utils/dateUtils';
+import { buildEntryCommentCountMap } from '../../utils/commentUtils';
 import { computeStudentStats } from '../../utils/statsUtils';
 import {
   buildPortfolioShareUrl,
@@ -30,6 +31,7 @@ export const StudentDashboard: React.FC = () => {
     auth,
     activeStudent,
     entries,
+    comments,
     modal,
     openGrowthReport,
     openJournalDetail,
@@ -45,6 +47,8 @@ export const StudentDashboard: React.FC = () => {
   }, [entries, activeStudent]);
 
   const stats = useMemo(() => computeStudentStats(studentEntries), [studentEntries]);
+
+  const commentCounts = useMemo(() => buildEntryCommentCountMap(comments), [comments]);
 
   if (!activeStudent) return null;
 
@@ -319,6 +323,7 @@ export const StudentDashboard: React.FC = () => {
       <JournalTimeline
         entries={studentEntries}
         isAdult={isAdult}
+        commentCounts={commentCounts}
         onSelectEntry={(entry) => openJournalDetail(entry.id)}
       />
 

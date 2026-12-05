@@ -105,7 +105,9 @@ export interface JournalEntry {
 export interface TeacherComment {
   id: string;
   studentId: string;
-  periodKey: string; // e.g. '2026-all' | '2026-Q1' | 'recent3m'
+  // 기간별 총평: '2026-all' | '2026-Q1' | 'recent3m'
+  // 일지별 답글: 'entry:<entryId>:<commentId>' (한 줄 = 코멘트 1개, 누적 저장)
+  periodKey: string;
   comment: string;
   updatedAt: string;
 }

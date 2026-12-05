@@ -733,6 +733,9 @@ export const GrowthReportView: React.FC = () => {
                           <span>{savingComment ? '저장 중...' : '총평 저장'}</span>
                         </button>
                       </div>
+                      <p className="no-print rounded-xl bg-white/70 border border-slate-200 px-3.5 py-2.5 text-xs sm:text-sm font-medium leading-relaxed text-slate-600">
+                        일지 한 편마다 남기는 답글 코멘트는 [전체 일지 &amp; 대리 입력] 탭에서 일지를 열어 작성할 수 있습니다. 여기 총평은 기간별로 한 편만 저장됩니다.
+                      </p>
                     </div>
                   ) : (
                     <div className="mt-3.5 rounded-xl bg-white border border-slate-200/90 p-4 sm:p-5">

@@ -405,12 +405,25 @@ export async function deleteEntry(entryId: string): Promise<void> {
   if (activeMode === 'supabase' && supabase) {
     const { error } = await supabase.from('journal_entries').delete().eq('id', entryId);
     if (error) throw error;
+    // 일지에 달린 선생님 코멘트(period_key = entry:<entryId>:<commentId>)도 함께 정리
+    const { error: cmtErr } = await supabase
+      .from('teacher_comments')
+      .delete()
+      .like('period_key', `entry:${entryId}:%`);
+    if (cmtErr) {
+      console.warn('[Music & Insight] Failed to clean up entry comments:', cmtErr);
+    }
     return;
   }
   const current = safeReadLocal<JournalEntry[]>(STORAGE_KEYS.entries, []);
   safeWriteLocal(
     STORAGE_KEYS.entries,
     current.filter((e) => e.id !== entryId)
+  );
+  const comments = safeReadLocal<TeacherComment[]>(STORAGE_KEYS.comments, []);
+  safeWriteLocal(
+    STORAGE_KEYS.comments,
+    comments.filter((c) => !c.periodKey.startsWith(`entry:${entryId}:`))
   );
 }
 
@@ -465,6 +478,31 @@ export async function upsertTeacherComment(comment: TeacherComment): Promise<Tea
     : [...current, comment];
   safeWriteLocal(STORAGE_KEYS.comments, next);
   return comment;
+}
+
+// --- Journal Entry Comments (일지별 선생님 코멘트) ---
+export async function createTeacherComment(comment: TeacherComment): Promise<TeacherComment> {
+  if (activeMode === 'supabase' && supabase) {
+    const { error } = await supabase.from('teacher_comments').insert(mapCommentToRow(comment));
+    if (error) throw error;
+    return comment;
+  }
+  const current = safeReadLocal<TeacherComment[]>(STORAGE_KEYS.comments, []);
+  safeWriteLocal(STORAGE_KEYS.comments, [...current, comment]);
+  return comment;
+}
+
+export async function deleteTeacherComment(commentId: string): Promise<void> {
+  if (activeMode === 'supabase' && supabase) {
+    const { error } = await supabase.from('teacher_comments').delete().eq('id', commentId);
+    if (error) throw error;
+    return;
+  }
+  const current = safeReadLocal<TeacherComment[]>(STORAGE_KEYS.comments, []);
+  safeWriteLocal(
+    STORAGE_KEYS.comments,
+    current.filter((c) => c.id !== commentId)
+  );
 }
 
 // --- Photo Upload ---
